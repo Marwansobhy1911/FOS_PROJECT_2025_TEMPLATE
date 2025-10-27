@@ -56,8 +56,22 @@ void initialize_dynamic_allocator(uint32 daStart, uint32 daEnd)
 	//==================================================================================
 	//TODO: [PROJECT'25.GM#1] DYNAMIC ALLOCATOR - #1 initialize_dynamic_allocator
 	//Your code is here
+	dynAllocStart = daStart;
+	dynAllocEnd = daEnd;
+	int numOfPages = (dynAllocEnd - dynAllocStart) / PAGE_SIZE;
+	LIST_INIT(&freePagesList);
+
+	for(int i = 0 ; i < numOfPages ;i++){
+		pageBlockInfoArr[i].block_size = 0;
+		pageBlockInfoArr[i].num_of_free_blocks = 0;
+		LIST_INSERT_TAIL(&freePagesList, &pageBlockInfoArr[i]);
+	}
+
+	for(int i = 0 ; i < LOG2_MAX_SIZE - LOG2_MIN_SIZE + 1 ; i++){
+		LIST_INIT(&freeBlockLists[i]);
+	}
 	//Comment the following line
-	panic("initialize_dynamic_allocator() Not implemented yet");
+	//panic("initialize_dynamic_allocator() Not implemented yet");
 
 }
 
@@ -68,8 +82,12 @@ __inline__ uint32 get_block_size(void *va)
 {
 	//TODO: [PROJECT'25.GM#1] DYNAMIC ALLOCATOR - #2 get_block_size
 	//Your code is here
+	int pageNum = ((uint32)va - dynAllocStart) / PAGE_SIZE;
+	int blockSize = pageBlockInfoArr[pageNum].block_size;
+
+	return blockSize;
 	//Comment the following line
-	panic("get_block_size() Not implemented yet");
+	//panic("get_block_size() Not implemented yet");
 }
 
 //===========================
