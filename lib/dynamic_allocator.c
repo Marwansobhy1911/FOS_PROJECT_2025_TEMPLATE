@@ -82,6 +82,8 @@ __inline__ uint32 get_block_size(void *va)
 {
 	//TODO: [PROJECT'25.GM#1] DYNAMIC ALLOCATOR - #2 get_block_size
 	//Your code is here
+	assert((uint32)va <= dynAllocEnd && (uint32) va >= dynAllocStart);
+
 	int pageNum = ((uint32)va - dynAllocStart) / PAGE_SIZE;
 	int blockSize = pageBlockInfoArr[pageNum].block_size;
 
@@ -105,6 +107,20 @@ void *alloc_block(uint32 size)
 	//==================================================================================
 	//TODO: [PROJECT'25.GM#1] DYNAMIC ALLOCATOR - #3 alloc_block
 	//Your code is here
+	int log = 0;
+	int n = size;
+	n--;
+	while(){
+		n >>= 1;
+		log++;
+	}
+
+
+
+
+
+
+
 	//Comment the following line
 	panic("alloc_block() Not implemented yet");
 
