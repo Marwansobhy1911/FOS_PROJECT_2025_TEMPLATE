@@ -1,2 +1,7 @@
 /bochs.log
-obj
+
+# Ignores any .settings directory and all its contents
+.settings/
+
+# Ignores any obj directory and all its contents
+obj/
