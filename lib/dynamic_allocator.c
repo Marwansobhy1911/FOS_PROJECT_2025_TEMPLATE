@@ -110,19 +110,29 @@ void *alloc_block(uint32 size)
 	int log = 0;
 	int n = size;
 	n--;
-	while(){
+	while(n>0){
 		n >>= 1;
 		log++;
 	}
 
+	struct BlockElement* block = LIST_LAST(&freeBlockLists[log]);
+	if(block != NULL){
+		LIST_REMOVE(&freeBlockLists[log], block);
+//		int numOfPages = (dynAllocEnd - dynAllocStart) / PAGE_SIZE;
+//		for(int i = 0 ; i < numOfPages ;i++){//can be better using address of block to know page number
+//				if(pageBlockInfoArr[i].block_size == log){
+//					pageBlockInfoArr[i].num_of_free_blocks--;
+//					break;
+//				}
+//			}
+		int pageNum = ((uint32)block - dynAllocStart) / PAGE_SIZE;
+		pageBlockInfoArr[pageNum].num_of_free_blocks--;
 
-
-
-
-
-
+		return (void*)block;
+	}
+	return NULL;
 	//Comment the following line
-	panic("alloc_block() Not implemented yet");
+	//panic("alloc_block() Not implemented yet");
 
 	//TODO: [PROJECT'25.BONUS#1] DYNAMIC ALLOCATOR - block if no free block
 }
@@ -143,8 +153,21 @@ void free_block(void *va)
 
 	//TODO: [PROJECT'25.GM#1] DYNAMIC ALLOCATOR - #4 free_block
 	//Your code is here
+
+	int pageNum = ((uint32)va - dynAllocStart) / PAGE_SIZE;
+
+	pageBlockInfoArr[pageNum].num_of_free_blocks++;
+	if (pageBlockInfoArr[pageNum].num_of_free_blocks == (PAGE_SIZE /pageBlockInfoArr[pageNum].block_size)){
+		pageBlockInfoArr[pageNum].num_of_free_blocks = 0;
+		pageBlockInfoArr[pageNum].block_size = 0;
+		LIST_INSERT_TAIL(&freePagesList, &pageBlockInfoArr[pageNum]);
+		return_page(va);
+	}
+	else{
+		LIST_INSERT_TAIL(&freeBlockLists[pageBlockInfoArr[pageNum].block_size], (struct BlockElement*)va);
+	}
 	//Comment the following line
-	panic("free_block() Not implemented yet");
+	//panic("free_block() Not implemented yet");
 }
 
 //==================================================================================//
