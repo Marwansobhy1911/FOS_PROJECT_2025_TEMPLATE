@@ -122,7 +122,7 @@ void remove_current_mappings(uint32 startVA, uint32 endVA)
 
 void test_initialize_dynamic_allocator()
 {
-#if USE_KHEAP
+#if USE_KHEAP == 1
 	panic("test_initialize_dynamic_allocator: the kernel heap should be disabled. make sure USE_KHEAP = 0");
 	return ;
 #endif
