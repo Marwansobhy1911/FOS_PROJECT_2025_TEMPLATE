@@ -56,13 +56,150 @@ void return_page(void* va)
 //===================================
 // [1] ALLOCATE SPACE IN KERNEL HEAP:
 //===================================
+int myReserve714(uint32 va,uint32 numPage){
+	struct FrameInfo *cur = NULL;
+	struct FrameInfo *prev = NULL;
+	uint32 addr = va;
+	int perm = PERM_PRESENT | PERM_WRITEABLE;
+
+	for (int i = 0; i < numPage; i++) {
+		if (allocate_frame(&cur) != 0 || cur == NULL)
+			return -1;
+
+		cur->pageNumber = addr;
+		cur->next_alloc = NULL;
+
+		if (map_frame(ptr_page_directory, cur, addr, perm) != 0)
+			return -1;
+
+		if (prev != NULL)
+			prev->next_alloc = cur;
+
+		prev = cur;
+		addr += PAGE_SIZE;
+	}
+	return 0;
+}
+void uint_to_hex(uint32 num, char *str)
+{
+    char hexChars[] = "0123456789ABCDEF";
+    for (int i = 7; i >= 0; i--)
+    {
+        str[i] = hexChars[num & 0xF];
+        num >>= 4;
+    }
+    str[8] = 0; // NULL terminator
+}
 void* kmalloc(unsigned int size)
 {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #1 kmalloc
 	//Your code is here
-	//Comment the following line
-	kpanic_into_prompt("kmalloc() is not implemented yet...!!");
+	if (get_kheap_strategy() != KHP_PLACE_CUSTOMFIT) {
+		return NULL;
+	}
+	if (size == 0) {
+		return NULL;
+	}
+	if (size <= DYN_ALLOC_MAX_BLOCK_SIZE) {
+		return alloc_block(size);
+	}
+	uint32 myVA = kheapPageAllocStart;
+	uint32 NumOFPAGE = ROUNDUP(size,PAGE_SIZE) / PAGE_SIZE;
+	uint32 finalBlock =NumOFPAGE;
+	struct FrameInfo *myFrame = NULL;
 
+	if (kheapPageAllocBreak == kheapPageAllocStart) {
+		kheapPageAllocBreak += NumOFPAGE * PAGE_SIZE;
+		if(kheapPageAllocBreak==0)
+					panic("error\n");
+		int isDone = myReserve714(myVA, NumOFPAGE);
+		if (isDone != 0)
+			return NULL;
+		return (void*) myVA;
+	}else{
+		//exact fit
+		uint32 maxSpace = kheapPageAllocBreak +(NumOFPAGE * PAGE_SIZE);
+		int numFreeFrame=0;
+		uint32 *pTable=NULL;
+		while(myVA <kheapPageAllocBreak){
+			myFrame = get_frame_info(ptr_page_directory,myVA,&pTable);
+			if(myFrame==NULL){
+				numFreeFrame++;
+
+			}else{
+				numFreeFrame=0;
+			}
+			myVA +=PAGE_SIZE;
+			if(numFreeFrame==NumOFPAGE){
+				//found
+				uint32 startAlloc = myVA - (NumOFPAGE*PAGE_SIZE);
+				int isDone = myReserve714(startAlloc,NumOFPAGE);
+				if(isDone !=0)
+					return NULL;
+				return (void*) startAlloc;
+
+			}
+		}
+
+		//worst fit
+		myVA= kheapPageAllocStart;
+		myFrame =NULL;
+		numFreeFrame=0;
+		uint32 worstStart =0;
+		int maxCount = 0;
+
+		while(myVA <kheapPageAllocBreak){
+			myFrame = get_frame_info(ptr_page_directory,myVA,&pTable);
+			if(myFrame==NULL){
+				numFreeFrame++;
+				if(numFreeFrame>maxCount){
+					maxCount=numFreeFrame;
+					worstStart = myVA - (numFreeFrame-1)*PAGE_SIZE;
+				}
+			}else{
+				numFreeFrame=0;
+			}
+			myVA +=PAGE_SIZE;
+		}
+		if(maxCount>=NumOFPAGE){
+			int isDone = myReserve714(worstStart,NumOFPAGE);
+			if(isDone !=0)
+				return NULL;
+			return (void*) worstStart;
+		}
+		if (maxSpace > KERNEL_HEAP_MAX){
+			return NULL;
+		}
+		//expand heap
+
+		if(kheapPageAllocBreak==0)
+			panic("1");
+
+		uint32 oldBreak = kheapPageAllocBreak;
+		if (maxSpace > KERNEL_HEAP_MAX)
+		    return NULL;
+
+		if(oldBreak ==0)
+			panic("first");
+
+		if (myReserve714(oldBreak, NumOFPAGE) != 0)
+		    return NULL;
+		if(kheapPageAllocBreak==0)
+					panic("2");
+
+		if(oldBreak ==0)
+					panic("s");
+
+		kheapPageAllocBreak = oldBreak +NumOFPAGE*PAGE_SIZE;
+
+		if(kheapPageAllocBreak ==0)
+			panic("panic final");
+		return (void*)oldBreak;
+
+	}
+	//Comment the following line
+	//kpanic_into_prompt("kmalloc() is not implemented yet...!!");
+	return NULL;
 	//TODO: [PROJECT'25.BONUS#3] FAST PAGE ALLOCATOR
 }
 
@@ -73,8 +210,22 @@ void kfree(void* virtual_address)
 {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #2 kfree
 	//Your code is here
+	if (virtual_address == NULL)
+	        return;
+
+	uint32 myVA = ROUNDDOWN((uint32)virtual_address, PAGE_SIZE);
+	uint32 *pTable=NULL;
+	int ret;
+	struct FrameInfo *myFrame =get_frame_info(ptr_page_directory,myVA,&pTable);
+	struct FrameInfo *Nframe=NULL;
+	while(myFrame !=NULL){
+		Nframe =myFrame->prev_next_info.le_next;
+		unmap_frame(ptr_page_directory,myVA);
+		free_frame(myFrame);
+		myFrame =Nframe;
+	}
 	//Comment the following line
-	panic("kfree() is not implemented yet...!!");
+	//panic("kfree() is not implemented yet...!!");
 }
 
 //=================================
@@ -84,6 +235,7 @@ unsigned int kheap_virtual_address(unsigned int physical_address)
 {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #3 kheap_virtual_address
 	//Your code is here
+
 	//Comment the following line
 	panic("kheap_virtual_address() is not implemented yet...!!");
 
@@ -97,8 +249,22 @@ unsigned int kheap_physical_address(unsigned int virtual_address)
 {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #4 kheap_physical_address
 	//Your code is here
+	uint32* pageTable = NULL;
+	get_page_table(ptr_page_directory, virtual_address, &pageTable);
+
+	if (pageTable != NULL) {
+		uint32 offset = PGOFF(virtual_address);
+		uint32 RamFrame = (pageTable[PTX(virtual_address)]);
+		uint32 pa = (RamFrame & 0xFFFFF000) | offset;
+
+		if (!(RamFrame & (~PERM_PRESENT)))
+			return 0;
+		return pa;
+	}
+	return 0;
+
 	//Comment the following line
-	panic("kheap_physical_address() is not implemented yet...!!");
+	//panic("kheap_physical_address() is not implemented yet...!!");
 
 	/*EFFICIENT IMPLEMENTATION ~O(1) IS REQUIRED */
 }
