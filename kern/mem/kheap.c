@@ -118,7 +118,7 @@ void* kmalloc(unsigned int size)
 		return (void*) myVA;
 	}else{
 		//exact fit
-		uint32 maxSpace = kheapPageAllocBreak +(NumOFPAGE * PAGE_SIZE);
+
 		int numFreeFrame=0;
 		uint32 *pTable=NULL;
 		while(myVA <kheapPageAllocBreak){
@@ -167,16 +167,15 @@ void* kmalloc(unsigned int size)
 				return NULL;
 			return (void*) worstStart;
 		}
-		if (maxSpace > KERNEL_HEAP_MAX){
-			return NULL;
-		}
+		if (NumOFPAGE * PAGE_SIZE > KERNEL_HEAP_MAX - kheapPageAllocBreak)
+		    return NULL;
 		//expand heap
 
 		if(kheapPageAllocBreak==0)
 			panic("1");
 
 		uint32 oldBreak = kheapPageAllocBreak;
-		if (maxSpace > KERNEL_HEAP_MAX)
+		if (NumOFPAGE * PAGE_SIZE > KERNEL_HEAP_MAX - kheapPageAllocBreak)
 		    return NULL;
 
 		if(oldBreak ==0)
@@ -210,20 +209,47 @@ void kfree(void* virtual_address)
 {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #2 kfree
 	//Your code is here
-	if (virtual_address == NULL)
+	 if (virtual_address == NULL)
 	        return;
 
-	uint32 myVA = ROUNDDOWN((uint32)virtual_address, PAGE_SIZE);
-	uint32 *pTable=NULL;
-	int ret;
-	struct FrameInfo *myFrame =get_frame_info(ptr_page_directory,myVA,&pTable);
-	struct FrameInfo *Nframe=NULL;
-	while(myFrame !=NULL){
-		Nframe =myFrame->prev_next_info.le_next;
-		unmap_frame(ptr_page_directory,myVA);
-		free_frame(myFrame);
-		myFrame =Nframe;
+	    uint32 va = (uint32) virtual_address;
+
+
+	    if (va >= KERNEL_HEAP_START && va < (KERNEL_HEAP_START + DYN_ALLOC_MAX_SIZE)) {
+	        free_block(virtual_address);
+	        return;
+	    }
+
+
+	    va = ROUNDDOWN(va, PAGE_SIZE);
+
+
+	    uint32 *pageTable = NULL;
+	    get_page_table(ptr_page_directory, va, &pageTable);
+	    if (pageTable == NULL) {
+	        return;
+	    }
+
+	    struct FrameInfo *frame = get_frame_info(ptr_page_directory, va, &pageTable);
+	    if (frame == NULL) {
+	        return;
+	    }
+
+	    while (frame != NULL) {
+		struct FrameInfo *next = frame->next_alloc;
+
+
+		unmap_frame(ptr_page_directory, va);
+		free_frame(frame);
+
+		/* advance */
+		if (next == NULL)
+			break;
+		va += PAGE_SIZE;
+		frame = next;
 	}
+
+	    cprintf("kfree: done\n");
 	//Comment the following line
 	//panic("kfree() is not implemented yet...!!");
 }
