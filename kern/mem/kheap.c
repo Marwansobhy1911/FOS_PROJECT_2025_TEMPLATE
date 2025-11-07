@@ -259,13 +259,20 @@ void kfree(void* virtual_address)
 //=================================
 unsigned int kheap_virtual_address(unsigned int physical_address)
 {
+	struct FrameInfo * Fi=to_frame_info(physical_address);
+	if (Fi == NULL || Fi->pageNumber==0)
+		return 0;
+	uint32 of = physical_address & 0xFFF;
+	uint32 v =  Fi->pageNumber + of;
+return v;
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #3 kheap_virtual_address
 	//Your code is here
 
 	//Comment the following line
-	panic("kheap_virtual_address() is not implemented yet...!!");
+//	panic("kheap_virtual_address() is not implemented yet...!!");
 
 	/*EFFICIENT IMPLEMENTATION ~O(1) IS REQUIRED */
+
 }
 
 //=================================
@@ -273,9 +280,20 @@ unsigned int kheap_virtual_address(unsigned int physical_address)
 //=================================
 unsigned int kheap_physical_address(unsigned int virtual_address)
 {
+
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #4 kheap_physical_address
 	//Your code is here
 	uint32* pageTable = NULL;
+	struct FrameInfo * Fi=get_frame_info(ptr_page_directory, virtual_address, &pageTable);
+	if (Fi!= NULL)
+	{
+
+		uint32 py=to_physical_address(Fi);
+		uint32 of= virtual_address & 0xFFF;
+		uint32 p = py + of;
+		return p;
+	}
+	/*
 	get_page_table(ptr_page_directory, virtual_address, &pageTable);
 
 	if (pageTable != NULL) {
@@ -287,8 +305,8 @@ unsigned int kheap_physical_address(unsigned int virtual_address)
 			return 0;
 		return pa;
 	}
-	return 0;
-
+	return 0;*/
+return 0;
 	//Comment the following line
 	//panic("kheap_physical_address() is not implemented yet...!!");
 

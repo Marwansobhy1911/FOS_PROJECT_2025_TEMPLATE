@@ -262,7 +262,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 	}
 	else
 	{
-		if (isPageReplacmentAlgorithmOPTIMAL())
+		if (isPageReplacmentAlgorithmCLOCK())
 		{
 			//TODO: [PROJECT'25.IM#1] FAULT HANDLER II - #1 Optimal Reference Stream
 			//Your code is here
