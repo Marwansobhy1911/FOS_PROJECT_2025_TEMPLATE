@@ -295,6 +295,7 @@ unsigned int kheap_physical_address(unsigned int virtual_address) {
 		uint32 p = py + of;
 		return p;
 	}
+	return 0;
 	/*
 	 get_page_table(ptr_page_directory, virtual_address, &pageTable);
 
@@ -308,7 +309,6 @@ unsigned int kheap_physical_address(unsigned int virtual_address) {
 	 return pa;
 	 }
 	 return 0;*/
-	return 0;
 	//Comment the following line
 	//panic("kheap_physical_address() is not implemented yet...!!");
 
