@@ -22,6 +22,7 @@ uint32 kheapPageAllocStart ;
 uint32 kheapPageAllocBreak ;
 uint32 kheapPlacementStrategy;
 
+
 /*2025*/ //Replaced by setter & getter function
 static inline void set_kheap_strategy(uint32 strategy){kheapPlacementStrategy = strategy;}
 static inline uint32 get_kheap_strategy(){return kheapPlacementStrategy ;}

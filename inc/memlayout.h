@@ -216,7 +216,7 @@ struct FrameInfo {
 	uint32 pageNumber;
 	uint16 references;
 	struct Env *proc;
-	struct FrameInfo * next_alloc;
+	//struct FrameInfo * next_alloc;
 	unsigned char isBuffered;
 };
 
