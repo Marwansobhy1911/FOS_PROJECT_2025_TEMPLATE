@@ -39,6 +39,9 @@ void kheap_init() {
 int get_page(void* va) {
 	int ret = alloc_page(ptr_page_directory, ROUNDDOWN((uint32 )va, PAGE_SIZE),
 	PERM_WRITEABLE, 1);
+	uint32 * ptr = NULL;
+	struct FrameInfo* tst = get_frame_info(ptr_page_directory,ROUNDDOWN((uint32 )va,PAGE_SIZE), &ptr);
+	tst->pageNumber = ROUNDDOWN((uint32 )va,PAGE_SIZE);
 	if (ret < 0)
 		panic("get_page() in kern: failed to allocate page from the kernel");
 	return 0;

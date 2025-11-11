@@ -315,6 +315,8 @@ void *alloc_block(uint32 size)
 			uint32 pageStartVa = to_page_va(freePage);
 			get_page((void*)pageStartVa);
 
+
+
 			for(uint32 offset = 0; offset+sizePowOfTwo <= PAGE_SIZE; offset+=sizePowOfTwo){
 				uint32 blockAddress = pageStartVa + offset;
 				struct BlockElement *newBlock = (struct BlockElement*) blockAddress;
@@ -357,6 +359,9 @@ void *alloc_block(uint32 size)
 
 	//TODO: [PROJECT'25.BONUS#1] DYNAMIC ALLOCATOR - block if no free block
 }
+
+
+
 
 //===========================
 // [4] FREE BLOCK:

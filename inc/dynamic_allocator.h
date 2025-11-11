@@ -15,10 +15,14 @@
 //[2] Data Structures
 struct BlockElement
 {
+
 	LIST_ENTRY(BlockElement) prev_next_info;	/* linked list links */
 };
 LIST_HEAD(BlockElement_List, BlockElement);
 struct BlockElement_List freeBlockLists[LOG2_MAX_SIZE - LOG2_MIN_SIZE + 1] ;
+
+
+
 
 struct PageInfoElement
 {
