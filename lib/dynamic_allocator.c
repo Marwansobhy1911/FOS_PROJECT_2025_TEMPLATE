@@ -400,7 +400,7 @@ void free_block(void *va)
 		return_page(va);
 	}
 	else{
-		LIST_INSERT_TAIL(&freeBlockLists[index], (struct BlockElement*)ROUNDDOWN(va,PAGE_SIZE));
+		LIST_INSERT_TAIL(&freeBlockLists[index], (struct BlockElement*)va);
 	}
 	//Comment the following line
 	//panic("free_block() Not implemented yet");
