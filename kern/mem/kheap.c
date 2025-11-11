@@ -10,12 +10,11 @@
 //==================================================================================//
 //============================== GIVEN FUNCTIONS ===================================//
 //==================================================================================//
-uint32 virtual_pageCount;
-uint32 Virtual_Page_number[1<<20];
+
+uint32 Virtual_Page_number[1 << 20];
 //==============================================
 // [1] INITIALIZE KERNEL HEAP:
 //==============================================
-
 
 //TODO: [PROJECT'25.GM#2] KERNEL HEAP - #0 kheap_init [GIVEN]
 //Remember to initialize locks (if any)
@@ -49,6 +48,11 @@ int get_page(void* va) {
 // [3] RETURN A PAGE FROM THE DA TO KERNEL:
 //==============================================
 void return_page(void* va) {
+	uint32 * ptr = NULL;
+	struct FrameInfo * ff = get_frame_info(ptr_page_directory,
+			ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
+	ff->pageNumber = 0;
+	free_frame(ff);
 	unmap_frame(ptr_page_directory, ROUNDDOWN((uint32 )va, PAGE_SIZE));
 }
 
@@ -59,49 +63,23 @@ void return_page(void* va) {
 // [1] ALLOCATE SPACE IN KERNEL HEAP:
 //===================================
 int myReserve714(uint32 va, uint32 numPage) {
-	//struct FrameInfo *cur = NULL;
-	//struct FrameInfo *prev = NULL;
 	uint32 addr = va;
 	int perm = PERM_PRESENT | PERM_WRITEABLE;
-	uint32 intrenal_start = va;
+	uint32 internal_start = va;
 
-	Virtual_Page_number[va>>12] = numPage;
+	Virtual_Page_number[va >> 12] = numPage;
 	for (int i = 0; i < numPage; i++) {
+		Virtual_Page_number[va >> 12] = numPage;
 		struct FrameInfo *cur = NULL;
 		if (allocate_frame(&cur) != 0 || cur == NULL)
 			return -1;
-		cur->pageNumber = intrenal_start;
+		cur->pageNumber = internal_start;
 
 		if (map_frame(ptr_page_directory, cur, addr, perm) != 0) {
 			free_frame(cur);
 			return -1;
 		}
 		addr += PAGE_SIZE;
-
-		/*
-
-		 if (i == 0)
-		 cur->pages = numPage;
-		 else
-		 cur->pages = 0;
-		 cur->strat_page = intrenal_start;
-		 cur->pageNumber = addr / PAGE_SIZE;
-		 ;
-		 cur->next_alloc = NULL;
-
-
-		 if (map_frame(ptr_page_directory, cur, addr, perm) != 0) {
-		 free_frame(cur);
-		 return -1;
-		 }
-
-
-		 if (prev != NULL)
-		 prev->next_alloc = cur;
-
-		 prev = cur;
-		 addr += PAGE_SIZE;
-		 */
 	}
 	return 0;
 }
@@ -111,115 +89,105 @@ void* kmalloc(unsigned int size) {
 	//Your code is here
 	if (kheapPageAllocBreak >= KERNEL_HEAP_MAX)
 		panic("out of Kernel\n");
-	if (get_kheap_strategy() != KHP_PLACE_CUSTOMFIT) {
+	if ((get_kheap_strategy() != KHP_PLACE_CUSTOMFIT) || (size == 0)) {
 		return NULL;
 	}
-	if (size == 0) {
-		return NULL;
-	}
+
 	if (size <= DYN_ALLOC_MAX_BLOCK_SIZE) {
 		return alloc_block(size);
 	}
 
 	uint32 myVA = kheapPageAllocStart;
-	uint32 NumOFPAGE = ROUNDUP(size,PAGE_SIZE) / PAGE_SIZE;
+	uint32 NumOFPAGE = ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
 
 	struct FrameInfo *myFrame = NULL;
 
 	if (kheapPageAllocBreak == kheapPageAllocStart) {
-		if (kheapPageAllocBreak == 0)
-			panic("error\n");
 		int isDone = myReserve714(myVA, NumOFPAGE);
 		if (isDone != 0)
 			return NULL;
-		kheapPageAllocBreak += NumOFPAGE * (PAGE_SIZE);
+		kheapPageAllocBreak += NumOFPAGE * PAGE_SIZE;
 		return (void*) myVA;
 	} else {
-		//exact fit
-
+		// exact fit (first-fit contiguous free pages)
 		int numFreeFrame = 0;
 		uint32 *pTable = NULL;
+		myVA = kheapPageAllocStart;
+		uint32 startAlloc = 0;
+		int IsExact = 0;	//0-> false
 		while (myVA < kheapPageAllocBreak) {
 			myFrame = get_frame_info(ptr_page_directory, myVA, &pTable);
 			if (myFrame == NULL) {
 				numFreeFrame++;
-
 			} else {
 				numFreeFrame = 0;
 			}
+
 			myVA += PAGE_SIZE;
-			if (numFreeFrame == NumOFPAGE) {
-				//found
-				uint32 startAlloc = myVA - (NumOFPAGE * PAGE_SIZE);
-				int isDone = myReserve714(startAlloc, NumOFPAGE);
-				if (isDone != 0)
-					return NULL;
-				return (void*) startAlloc;
-
+			if ((uint32) numFreeFrame == NumOFPAGE) {
+				myFrame = get_frame_info(ptr_page_directory, myVA, &pTable);
+				IsExact = 1;
+				startAlloc = myVA - ((NumOFPAGE) * PAGE_SIZE);
+				if(myFrame!=NULL)
+					break;
+			} else {
+				IsExact = 0;
+				startAlloc =0;
 			}
+
 		}
-
-		//worst fit
-
+		if (IsExact==1) {
+			//uint32 startAlloc = myVA - ((NumOFPAGE) * PAGE_SIZE);
+			int isDone = myReserve714(startAlloc, NumOFPAGE);
+			if (isDone != 0)
+				return NULL;
+			return (void*) startAlloc;
+		}
+		// worst fit: find the largest gap, allocate from its start if large enough
 		myVA = kheapPageAllocStart;
-		myFrame = NULL;
 		numFreeFrame = 0;
+
 		uint32 max_size = 0;
 		uint32 maxStart = kheapPageAllocStart;
+
 		while (myVA < kheapPageAllocBreak) {
 			myFrame = get_frame_info(ptr_page_directory, myVA, &pTable);
 			if (myFrame == NULL) {
 				numFreeFrame++;
-				if (max_size < numFreeFrame) {
-					maxStart = myVA + (numFreeFrame - 1) * PAGE_SIZE;
+				if ((uint32) numFreeFrame > max_size) {
+					max_size = numFreeFrame;
+					// compute start of current free run:
+					maxStart = myVA - (numFreeFrame - 1) * PAGE_SIZE;
 				}
-
 			} else {
-
 				numFreeFrame = 0;
 			}
 			myVA += PAGE_SIZE;
 		}
 
-		if (numFreeFrame >= NumOFPAGE) {
+		if (max_size >= NumOFPAGE) {
 			int isDone = myReserve714(maxStart, NumOFPAGE);
 			if (isDone != 0)
 				return NULL;
-			return (void *)maxStart;
+			return (void *) maxStart;
 		}
 
+		// expand heap if possible
 		if (NumOFPAGE * PAGE_SIZE > KERNEL_HEAP_MAX - kheapPageAllocBreak)
 			return NULL;
-		//expand heap
-
-		if (kheapPageAllocBreak == 0)
-			panic("1");
 
 		uint32 oldBreak = kheapPageAllocBreak;
-		if (NumOFPAGE * PAGE_SIZE > KERNEL_HEAP_MAX - kheapPageAllocBreak)
-			return NULL;
-
-		if (oldBreak == 0)
-			panic("first");
 
 		if (myReserve714(oldBreak, NumOFPAGE) != 0)
 			return NULL;
-		if (kheapPageAllocBreak == 0)
-			panic("2");
-
-		if (oldBreak == 0)
-			panic("s");
 
 		kheapPageAllocBreak = oldBreak + NumOFPAGE * PAGE_SIZE;
 
-		if (kheapPageAllocBreak == 0)
-			panic("panic final");
 		return (void*) oldBreak;
-
 	}
+	return NULL;
 	//Comment the following line
 	//kpanic_into_prompt("kmalloc() is not implemented yet...!!");
-	return NULL;
 	//TODO: [PROJECT'25.BONUS#3] FAST PAGE ALLOCATOR
 }
 
@@ -239,6 +207,7 @@ void kfree(void* virtual_address) {
 	uint32 va = (uint32) virtual_address;
 	if (va >= KERNEL_HEAP_MAX)
 		panic("out of kernel\n");
+
 	if (va >= KERNEL_HEAP_START
 			&& va < (KERNEL_HEAP_START + DYN_ALLOC_MAX_SIZE)) {
 		free_block(virtual_address);
@@ -246,20 +215,36 @@ void kfree(void* virtual_address) {
 	}
 
 	if (va >= kheapPageAllocStart && va < KERNEL_HEAP_MAX) {
-		va = ROUNDDOWN(va, PAGE_SIZE);
+		//	va = ROUNDDOWN(va, PAGE_SIZE);
 
-		uint32 page_counter = Virtual_Page_number[va>>12] ;
+		uint32 page_counter = Virtual_Page_number[va >> 12];
 		if (page_counter == 0)
 			return;
-		for(int i=0;i<page_counter;++i){
 
-			return_page((void*)va);
-			va +=PAGE_SIZE;
+		for (int i = 0; i < page_counter; ++i) {
+			Virtual_Page_number[va >> 12] = 0;
+			return_page((void*) va);
+			va += PAGE_SIZE;
 		}
-		if(va==kheapPageAllocBreak){
-			kheapPageAllocBreak -= PAGE_SIZE*page_counter;
-		}
-
+		if (va == kheapPageAllocBreak)
+			kheapPageAllocBreak -= (page_counter * PAGE_SIZE);
+		 while (kheapPageAllocBreak > kheapPageAllocStart) {
+		        uint32 lastVA = kheapPageAllocBreak - PAGE_SIZE;
+		        uint32 *pt = NULL;
+		        struct FrameInfo *lastF = get_frame_info(ptr_page_directory, lastVA, &pt);
+		        if (lastF != NULL)
+		            break;
+		        kheapPageAllocBreak -= PAGE_SIZE;
+		    }
+		/*while(kheapPageAllocBreak>kheapPageAllocStart){
+		 uint32 lastVA= kheapPageAllocBreak-PAGE_SIZE;
+		 uint32 * ll=NULL;
+		 struct FrameInfo * ff= get_frame_info(ptr_page_directory, lastVA, &ll);
+		 if(ll!=NULL)
+		 break;
+		 kheapPageAllocBreak -=PAGE_SIZE;
+		 }
+*/
 
 		return;
 	}
@@ -273,7 +258,7 @@ void kfree(void* virtual_address) {
 //=================================
 unsigned int kheap_virtual_address(unsigned int physical_address) {
 	struct FrameInfo * Fi = to_frame_info(physical_address);
-	if (Fi == NULL || Fi->pageNumber == 0)
+	if (Fi == NULL)	//|| Fi->pageNumber == 0)
 		return 0;
 	uint32 of = physical_address & 0xFFF;
 	uint32 v = Fi->pageNumber + of;
