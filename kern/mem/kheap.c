@@ -73,7 +73,7 @@ int myReserve714(uint32 va, uint32 numPage) {
 		struct FrameInfo *cur = NULL;
 		if (allocate_frame(&cur) != 0 || cur == NULL)
 			return -1;
-		cur->pageNumber = internal_start;
+		cur->pageNumber = addr;
 
 		if (map_frame(ptr_page_directory, cur, addr, perm) != 0) {
 			free_frame(cur);
@@ -262,7 +262,8 @@ unsigned int kheap_virtual_address(unsigned int physical_address) {
 	if (Fi == NULL || Fi->pageNumber == 0)
 		return 0;
 	uint32 of = physical_address & 0xFFF;
-	uint32 v = Fi->pageNumber + of;
+	return Fi->pageNumber|of;
+	uint32 v = (Fi->pageNumber<<12) + of;
 	return v;
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #3 kheap_virtual_address
 	//Your code is here
