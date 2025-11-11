@@ -128,15 +128,15 @@ void* kmalloc(unsigned int size) {
 				myFrame = get_frame_info(ptr_page_directory, myVA, &pTable);
 				IsExact = 1;
 				startAlloc = myVA - ((NumOFPAGE) * PAGE_SIZE);
-				if(myFrame!=NULL)
+				if (myFrame != NULL)
 					break;
 			} else {
 				IsExact = 0;
-				startAlloc =0;
+				startAlloc = 0;
 			}
 
 		}
-		if (IsExact==1) {
+		if (IsExact == 1) {
 			//uint32 startAlloc = myVA - ((NumOFPAGE) * PAGE_SIZE);
 			int isDone = myReserve714(startAlloc, NumOFPAGE);
 			if (isDone != 0)
@@ -228,14 +228,15 @@ void kfree(void* virtual_address) {
 		}
 		if (va == kheapPageAllocBreak)
 			kheapPageAllocBreak -= (page_counter * PAGE_SIZE);
-		 while (kheapPageAllocBreak > kheapPageAllocStart) {
-		        uint32 lastVA = kheapPageAllocBreak - PAGE_SIZE;
-		        uint32 *pt = NULL;
-		        struct FrameInfo *lastF = get_frame_info(ptr_page_directory, lastVA, &pt);
-		        if (lastF != NULL)
-		            break;
-		        kheapPageAllocBreak -= PAGE_SIZE;
-		    }
+		while (kheapPageAllocBreak > kheapPageAllocStart) {
+			uint32 lastVA = kheapPageAllocBreak - PAGE_SIZE;
+			uint32 *pt = NULL;
+			struct FrameInfo *lastF = get_frame_info(ptr_page_directory, lastVA,
+					&pt);
+			if (lastF != NULL)
+				break;
+			kheapPageAllocBreak -= PAGE_SIZE;
+		}
 		/*while(kheapPageAllocBreak>kheapPageAllocStart){
 		 uint32 lastVA= kheapPageAllocBreak-PAGE_SIZE;
 		 uint32 * ll=NULL;
@@ -244,7 +245,7 @@ void kfree(void* virtual_address) {
 		 break;
 		 kheapPageAllocBreak -=PAGE_SIZE;
 		 }
-*/
+		 */
 
 		return;
 	}
@@ -258,7 +259,7 @@ void kfree(void* virtual_address) {
 //=================================
 unsigned int kheap_virtual_address(unsigned int physical_address) {
 	struct FrameInfo * Fi = to_frame_info(physical_address);
-	if (Fi == NULL)	//|| Fi->pageNumber == 0)
+	if (Fi == NULL || Fi->pageNumber == 0)
 		return 0;
 	uint32 of = physical_address & 0xFFF;
 	uint32 v = Fi->pageNumber + of;
@@ -328,7 +329,64 @@ extern __inline__ uint32 get_block_size(void *va);
 void *krealloc(void *virtual_address, uint32 new_size) {
 	//TODO: [PROJECT'25.BONUS#2] KERNEL REALLOC - krealloc
 	//Your code is here
+	uint32 va = (uint32) virtual_address;
+	if (va >= KERNEL_HEAP_MAX)
+		panic("out of kernel\n");
+	if (get_kheap_strategy() != KHP_PLACE_CUSTOMFIT)
+		return NULL;
+	if (virtual_address == NULL) {
+		return kmalloc(new_size);
+	}
+	if (new_size == 0) {
+		kfree(virtual_address);
+		return NULL;
+	}
+	uint32* pageTable = NULL;
+	uint32 old_va = (uint32) virtual_address;
+	uint32 pageCounter = Virtual_Page_number[old_va >> 12];
+	uint32 last_old_va = old_va + pageCounter * PAGE_SIZE;
+	uint32 newPageCount = ROUNDUP(new_size,PAGE_SIZE) / PAGE_SIZE;
+	uint32 result = newPageCount - pageCounter;
+	if (result > 0) {	// newPage > pageCounter
+		int IsEnough = 1; //0-> false
+		for (uint32 i = 0; i < result; ++i) {
+			struct FrameInfo *ff = get_frame_info(ptr_page_directory,
+					last_old_va, &pageTable);
+			if (ff != NULL) {
+				IsEnough = 0;
+				break;
+			}
+			last_old_va += PAGE_SIZE;
+		}
+		if (IsEnough == 1) {
+			last_old_va = old_va + pageCounter * PAGE_SIZE;
+			int isDone = myReserve714(last_old_va, result);
+			if (isDone != 0)
+				return NULL;
+
+			Virtual_Page_number[old_va >> 12] = newPageCount;
+			return (void *) old_va;
+		} else {
+			uint32 new_addr = (uint32) kmalloc(new_size);
+			if (new_addr == 0)
+				return NULL;
+
+			memmove((void*) new_addr, virtual_address,
+					(pageCounter * PAGE_SIZE));
+
+			Virtual_Page_number[new_addr >> 12] = newPageCount;
+			kfree(virtual_address);
+			return (void *) new_addr;
+		}
+	} else if (result < 0) {
+		result *= -1;
+		last_old_va -= PAGE_SIZE * result;
+		Virtual_Page_number[old_va >> 12] = newPageCount;
+		kfree((void*) last_old_va);
+		return (void *) old_va;
+	}
+	return NULL;
 	//Comment the following line
 	//panic("krealloc() is not implemented yet...!!");
-	return NULL;
+
 }
