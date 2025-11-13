@@ -104,10 +104,34 @@ int size_of_shared_object(int32 ownerID, char* shareName)
 //Return: allocatedObject (pointer to struct Share) passed by reference
 struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isWritable)
 {
+	struct Share*q=(struct Share*) kmalloc(sizeof(struct Share));
+	if (q==NULL)
+		return 0;
+	q->ownerID=ownerID;
+	q->size=size;
+	q->isWritable=isWritable;
+	q->references = 1;
+	strncpy(q->name, shareName, 64);
+		q->name[63] = '\0';
+		q->ID=0;
+		uint32 qew=ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
+		q->framesStorage=(struct FrameInfo**) kmalloc(qew * sizeof(struct FrameInfo*));
+		if (q->framesStorage==NULL)
+		{
+			kfree(q);
+			return NULL;
+		}
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
 	//Your code is here
 	//Comment the following line
-	panic("alloc_share() is not implemented yet...!!");
+	//panic("alloc_share() is not implemented yet...!!");
+		for (int i=0;i<qew;++i)
+			q->framesStorage[i]==NULL;
+	return q;
+	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
+	//Your code is here
+	//Comment the following line
+	//panic("alloc_share() is not implemented yet...!!");
 }
 
 
