@@ -912,8 +912,34 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 {
 	//TODO: [PROJECT'25.GM#3] FAULT HANDLER I - #1 create_user_kern_stack
 	//Your code is here
+
+	void* stack_block = kmalloc(KERNEL_STACK_SIZE);
+	if(stack_block == NULL){
+		panic("kmalloc failed to allocate space");
+	}
+
+	uint32 bottom_page_addr = (uint32) stack_block;
+
+	//set present bit of bottom page to 0 "Guard Page"
+     pt_set_page_permissions(ptr_user_page_directory, bottom_page_addr, 0, PERM_PRESENT);
+
+     //different implementation for set guard page
+     /*
+     // get page table index for bottom_page_addr
+     int page_table_idx = PTX(bottom_page_addr);
+     uint32 *ptr_page_table = NULL;
+     int ret = get_page_table(ptr_user_page_directory, bottom_page_addr, &ptr_page_table);
+
+     if (ret != 0 || ptr_page_table == NULL){
+     	       panic("Failed to get page table for guard page");
+     }
+
+      ptr_page_table[page_table_idx] &= ~PERM_PRESENT;*/
+
+     return (void*) bottom_page_addr;
+
 	//Comment the following line
-	panic("create_user_kern_stack() is not implemented yet...!!");
+	//panic("create_user_kern_stack() is not implemented yet...!!");
 
 	//allocate space for the user kernel stack.
 	//remember to leave its bottom page as a GUARD PAGE (i.e. not mapped)
