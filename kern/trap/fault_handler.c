@@ -167,21 +167,27 @@ void fault_handler(struct Trapframe *tf)
 			//your code is here
 
 			// Check kernel space
-			if(fault_va >= USER_TOP){
+			if(fault_va >= KERNEL_BASE){
 				env_exit();
-				return;
 			}
 
 			// Check UNMARKED page in user heap (PERM_UHPAGE)
 			int perms = pt_get_page_permissions(faulted_env->env_page_directory, fault_va);
+			int present_bit = (perms & PERM_PRESENT);
+			int uhpage_bit = (perms & PERM_UHPAGE);
 			if(fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX){
-				if(!(perms & PERM_UHPAGE)){
+				if(! uhpage_bit && present_bit){
 					env_exit();
 				}
 			}
 
-
-
+			// Check exist page with read-only permission
+			int write_bit = (perms & PERM_WRITEABLE);
+			// tf->tf_err & 0x2 = 1 if fault caused by write
+			int err = (tf->tf_err & 0x2);
+			if(err && present_bit && !(write_bit)){
+				env_exit();
+			}
 
 			/*============================================================================================*/
 		}

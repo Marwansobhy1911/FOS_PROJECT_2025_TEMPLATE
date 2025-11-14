@@ -52,17 +52,18 @@ inline void pt_set_page_permissions(uint32* directory, uint32 virtual_address, u
 inline int pt_get_page_permissions(uint32* directory, uint32 virtual_address )
 {
 	//TODO: PRACTICE: fill this function.
-	uint32* ptr_page_table =NULL;
+	uint32* ptr_page_table = NULL;
+	int ret = get_page_table(directory, virtual_address, &ptr_page_table);
 
-		get_page_table(directory, virtual_address, &ptr_page_table);
-
-		if (ptr_page_table != NULL) {
-			uint32 entry = ptr_page_table[PTX(virtual_address)];
-			return entry & 0xFFF;
-		} else {
-			panic("pt_get_page_permissions() is not implemented yet!");
-		}
+	if(ret == 0){
+		uint32 entry = ptr_page_table[PTX(virtual_address)];
+		return entry & 0xFFF;
+	}
+	else{
+		return -1;
+	}
 	//Comment the following line
+	//panic("pt_get_page_permissions() is not implemented yet!");
 }
 
 //===============================
