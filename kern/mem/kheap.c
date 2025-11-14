@@ -261,13 +261,13 @@ void kfree(void* virtual_address) {
 // [3] FIND VA OF GIVEN PA:
 //=================================
 unsigned int kheap_virtual_address(unsigned int physical_address) {
-	struct FrameInfo * Fi = to_frame_info(physical_address);
-	if (Fi == NULL || Fi->pageNumber == 0)
+	struct FrameInfo * meshvirtualadd = to_frame_info(physical_address);
+	if (meshvirtualadd == NULL || meshvirtualadd->pageNumber == 0)
 		return 0;
-	uint32 of = physical_address & 0xFFF;
-	return Fi->pageNumber|of;
-	uint32 v = (Fi->pageNumber<<12) + of;
-	return v;
+	uint32 eloffest1911 = physical_address & 0xFFF;
+	return meshvirtualadd->pageNumber|eloffest1911;
+	uint32 mmmmmmmmmmmm = (meshvirtualadd->pageNumber<<12) + eloffest1911;
+	return mmmmmmmmmmmm;
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #3 kheap_virtual_address
 	//Your code is here
 
@@ -286,14 +286,14 @@ unsigned int kheap_physical_address(unsigned int virtual_address) {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #4 kheap_physical_address
 	//Your code is here
 	uint32* pageTable = NULL;
-	struct FrameInfo * Fi = get_frame_info(ptr_page_directory, virtual_address,
+	struct FrameInfo * Marwanframe = get_frame_info(ptr_page_directory, virtual_address,
 			&pageTable);
-	if (Fi != NULL) {
+	if (Marwanframe != NULL) {
 
-		uint32 py = to_physical_address(Fi);
-		uint32 of = virtual_address & 0xFFF;
-		uint32 p = py + of;
-		return p;
+		uint32 marwanphysical = to_physical_address(Marwanframe);
+		uint32 marwanoffest = virtual_address & 0xFFF;
+		uint32 Marwanphy = marwanphysical + marwanoffest;
+		return Marwanphy;
 	}
 	return 0;
 	/*
