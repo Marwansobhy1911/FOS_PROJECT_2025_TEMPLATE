@@ -87,7 +87,31 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #2 smalloc
 	//Your code is here
 	//Comment the following line
-	panic("smalloc() is not implemented yet...!!");
+	//panic("smalloc() is not implemented yet...!!");
+	size = ROUNDUP(size, PAGE_SIZE);
+	uint32 start = uheapPageAllocStart;
+	uint32 breakVA = uheapPageAllocBreak;
+
+	int ownerID = sys_getenvid();
+
+	// Search for a valid VA by probing the kernel
+	for (uint32 va = start; va + size <= breakVA; va += PAGE_SIZE)
+	{
+		int ret = sys_create_shared_object(sharedVarName, size, isWritable, (void*)va);
+		if (ret == 0)
+			return (void*)va;
+	}
+
+	// Expand region
+	uint32 va = uheapPageAllocBreak;
+	int ret = sys_create_shared_object(sharedVarName, size, isWritable, (void*)va);
+	if (ret == 0)
+	{
+		uheapPageAllocBreak += size;
+		return (void*)va;
+	}
+
+	return NULL;
 }
 
 //========================================
