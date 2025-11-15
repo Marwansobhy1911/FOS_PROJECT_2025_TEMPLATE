@@ -261,9 +261,11 @@ void kfree(void* virtual_address) {
 // [3] FIND VA OF GIVEN PA:
 //=================================
 unsigned int kheap_virtual_address(unsigned int physical_address) {
+	char *zero="0";
+	int zeroz=strtol(zero,NULL,10);
 	struct FrameInfo * meshvirtualadd = to_frame_info(physical_address);
 	if (meshvirtualadd == NULL || meshvirtualadd->pageNumber == 0)
-		return 0;
+		return zeroz;
 	uint32 eloffest1911 = physical_address & 0xFFF;
 	return meshvirtualadd->pageNumber|eloffest1911;
 	uint32 mmmmmmmmmmmm = (meshvirtualadd->pageNumber<<12) + eloffest1911;
@@ -285,6 +287,8 @@ unsigned int kheap_physical_address(unsigned int virtual_address) {
 
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #4 kheap_physical_address
 	//Your code is here
+	char *zero1="0";
+	int zeroz2=strtol(zero1,NULL,10);
 	uint32* pageTable = NULL;
 	struct FrameInfo * Marwanframe = get_frame_info(ptr_page_directory, virtual_address,
 			&pageTable);
@@ -295,7 +299,7 @@ unsigned int kheap_physical_address(unsigned int virtual_address) {
 		uint32 Marwanphy = marwanphysical + marwanoffest;
 		return Marwanphy;
 	}
-	return 0;
+	return zeroz2;
 	/*
 	 get_page_table(ptr_page_directory, virtual_address, &pageTable);
 

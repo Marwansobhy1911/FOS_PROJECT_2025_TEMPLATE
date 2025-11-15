@@ -126,7 +126,7 @@ struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isW
 	//Comment the following line
 	//panic("alloc_share() is not implemented yet...!!");
 		for (int i=0;i<qew;++i)
-			q->framesStorage[i]==NULL;
+			q->framesStorage[i]=NULL;
 	return q;
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
 	//Your code is here
