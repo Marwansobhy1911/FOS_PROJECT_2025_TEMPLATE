@@ -176,7 +176,7 @@ void fault_handler(struct Trapframe *tf)
 			int present_bit = (perms & PERM_PRESENT);
 			int uhpage_bit = (perms & PERM_UHPAGE);
 			if(fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX){
-				if(! uhpage_bit && present_bit){
+				if(!uhpage_bit){
 					env_exit();
 				}
 			}
@@ -280,8 +280,26 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 	{
 		//TODO: [PROJECT'25.GM#3] FAULT HANDLER I - #3 placement
 		//Your code is here
+		struct FrameInfo* new_frame_ptr = NULL;
+		int frame_alloc = allocate_frame(&new_frame_ptr);
+		if(frame_alloc != 0){
+			panic("failed to allocate frame");
+		}
+		int page_env = pf_read_env_page(faulted_env, (void*)fault_va);
+		if(page_env != 0){
+			// check if it's heap or stack page
+			if((fault_va >= USTACKBOTTOM && fault_va < USTACKTOP) ||
+				(fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX)) {
+				frame_alloc = map_frame(faulted_env->env_page_directory, new_frame_ptr, (void*)fault_va,
+						PERM_PRESENT | PERM_USER | PERM_WRITEABLE);
+				}
+			else{
+				env_exit();
+			}
+			}
+		}
 		//Comment the following line
-		panic("page_fault_handler().PLACEMENT is not implemented yet...!!");
+		//panic("page_fault_handler().PLACEMENT is not implemented yet...!!");
 	}
 	else
 	{
