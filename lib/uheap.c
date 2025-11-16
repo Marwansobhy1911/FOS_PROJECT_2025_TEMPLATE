@@ -105,7 +105,8 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 		uheapPageAllocStart = va + size;
 			return (void*)va;
 	}
-
+	if (breakVA + size > USER_HEAP_MAX)
+	        return NULL;
 	// Expand region
 	uint32 va = uheapPageAllocBreak;
 	int ret = sys_create_shared_object(sharedVarName, size, isWritable, (void*)va);
@@ -136,7 +137,31 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #4 sget
 	//Your code is here
 	//Comment the following line
-	panic("sget() is not implemented yet...!!");
+	//panic("sget() is not implemented yet...!!");
+	  int size = sys_size_of_shared_object(ownerEnvID, sharedVarName);
+	    if (size < 0)                // E_SHARED_MEM_NOT_EXISTS
+	        return NULL;
+
+	    size = ROUNDUP(size, PAGE_SIZE);
+
+	    uint32 start   = uheapPageAllocStart;
+	    uint32 breakVA = uheapPageAllocBreak;
+
+	    // Search for suitable virtual address
+	    for (uint32 va = start; va + size <= breakVA; va += PAGE_SIZE)
+	    {
+	        int id = sys_get_shared_object(ownerEnvID, sharedVarName, (void*)va);
+	        if (id >= 0)             // success
+	        {
+	            uheapPageAllocStart = va + size;
+	            return (void*)va;
+	        }
+	        // on error: try next VA
+	    }
+
+	    // No suitable space found
+	    return NULL;
+
 }
 
 
