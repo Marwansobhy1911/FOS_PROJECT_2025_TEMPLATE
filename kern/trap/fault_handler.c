@@ -173,7 +173,18 @@ void fault_handler(struct Trapframe *tf)
 
 			// Check UNMARKED page in user heap (PERM_UHPAGE)
 			int perms = pt_get_page_permissions(faulted_env->env_page_directory, fault_va);
+
+			if(perms == -1){
+				env_exit();
+			}
+
 			int present_bit = (perms & PERM_PRESENT);
+			int user_bit = (perms & PERM_USER);
+
+			if(present_bit && !user_bit){
+				env_exit();
+			}
+
 			int uhpage_bit = (perms & PERM_UHPAGE);
 			if(fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX){
 				if(!uhpage_bit){
