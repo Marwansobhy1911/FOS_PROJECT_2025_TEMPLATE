@@ -104,16 +104,19 @@ int size_of_shared_object(int32 ownerID, char* shareName)
 //Return: allocatedObject (pointer to struct Share) passed by reference
 struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isWritable)
 {
+	if (!(size ^ 0))
+		return NULL;
 	struct Share*q=(struct Share*) kmalloc(sizeof(struct Share));
 	if (q==NULL)
-		return 0;
+		return NULL;
 	q->ownerID=ownerID;
 	q->size=size;
 	q->isWritable=isWritable;
 	q->references = 1;
 	strncpy(q->name, shareName, 64);
 		q->name[63] = '\0';
-		q->ID=0;
+		uint32 va = (uint32) q;
+		q->ID = va & 0x7FFFFFFF;
 		uint32 qew=ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
 		q->framesStorage=(struct FrameInfo**) kmalloc(qew * sizeof(struct FrameInfo*));
 		if (q->framesStorage==NULL)
@@ -125,15 +128,13 @@ struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isW
 	//Your code is here
 	//Comment the following line
 	//panic("alloc_share() is not implemented yet...!!");
-		for (int i=0;i<qew;++i)
-			q->framesStorage[i]=NULL;
+		memset(q->framesStorage, 0, qew * sizeof(struct FrameInfo*));
 	return q;
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
 	//Your code is here
 	//Comment the following line
 	//panic("alloc_share() is not implemented yet...!!");
 }
-
 
 //=========================
 // [4] Create Share Object:
@@ -153,6 +154,17 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 	//	a) ID of the shared object (its VA after masking out its msb) if success
 	//	b) E_SHARED_MEM_EXISTS if the shared object already exists
 	//	c) E_NO_SHARE if failed to create a shared object
+	struct Share*allocs=alloc_share(ownerID,shareName,size,isWritable);
+
+	if (!holding_kspinlock(&AllShares.shareslock))
+		acquire_kspinlock(&AllShares.shareslock);
+
+	//if return not null: add the shares list
+	LIST_INSERT_TAIL(&AllShares.shares_list, allocs);
+
+	if (holding_kspinlock(&AllShares.shareslock))
+		release_kspinlock(&AllShares.shareslock);
+	return allocs->ID;
 }
 
 
