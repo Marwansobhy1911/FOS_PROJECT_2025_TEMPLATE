@@ -280,27 +280,36 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 	{
 		//TODO: [PROJECT'25.GM#3] FAULT HANDLER I - #3 placement
 		//Your code is here
-		struct FrameInfo* new_frame_ptr = NULL;
+		uint32 new_fault_va = ROUNDDOWN(fault_va, PAGE_SIZE);
+
+		struct FrameInfo *new_frame_ptr;
 		int frame_alloc = allocate_frame(&new_frame_ptr);
 		if(frame_alloc != 0){
 			panic("failed to allocate frame");
 		}
-		int page_env = pf_read_env_page(faulted_env, (void*)fault_va);
-		if(page_env != 0){
-			// check if it's heap or stack page
-			if((fault_va >= USTACKBOTTOM && fault_va < USTACKTOP) ||
-				(fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX)) {
-				frame_alloc = map_frame(faulted_env->env_page_directory, new_frame_ptr, (void*)fault_va,
-						PERM_PRESENT | PERM_USER | PERM_WRITEABLE);
-				}
-			else{
+
+		map_frame(faulted_env->env_page_directory, new_frame_ptr, new_fault_va,
+			          PERM_PRESENT | PERM_USER | PERM_WRITEABLE);
+
+		int page_env = pf_read_env_page(faulted_env, (void*)new_fault_va);
+
+		if (page_env == E_PAGE_NOT_EXIST_IN_PF) {
+			// Check if it's stack or heap
+			if (!((new_fault_va >= USTACKBOTTOM && new_fault_va < USTACKTOP) ||
+				 (new_fault_va >= USER_HEAP_START && new_fault_va < USER_HEAP_MAX))) {
 				env_exit();
 			}
-			}
 		}
+
+		struct WorkingSetElement *comming_element = env_page_ws_list_create_element(faulted_env, new_fault_va);
+		LIST_INSERT_TAIL(&(faulted_env->page_WS_list), comming_element);
+
+		if (LIST_SIZE(&(faulted_env->page_WS_list)) == faulted_env->page_WS_max_size) {
+			faulted_env->page_last_WS_element = LIST_FIRST(&(faulted_env->page_WS_list));
+		}
+	}
 		//Comment the following line
 		//panic("page_fault_handler().PLACEMENT is not implemented yet...!!");
-	}
 	else
 	{
 		if (isPageReplacmentAlgorithmCLOCK())
