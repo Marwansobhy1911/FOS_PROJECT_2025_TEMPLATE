@@ -144,7 +144,7 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #3 create_shared_object
 	//Your code is here
 	//Comment the following line
-	panic("create_shared_object() is not implemented yet...!!");
+	//panic("create_shared_object() is not implemented yet...!!");
 
 	struct Env* myenv = get_cpu_proc(); //The calling environment
 
@@ -154,8 +154,29 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 	//	a) ID of the shared object (its VA after masking out its msb) if success
 	//	b) E_SHARED_MEM_EXISTS if the shared object already exists
 	//	c) E_NO_SHARE if failed to create a shared object
-	struct Share*allocs=alloc_share(ownerID,shareName,size,isWritable);
+	if (find_share(ownerID,shareName))
+		return E_SHARED_MEM_EXISTS;
 
+	struct Share*allocs=alloc_share(ownerID,shareName,size,isWritable);
+	if (allocs==NULL)
+		return E_NO_SHARE;
+uint32 frame=ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
+uint32 permissions = PERM_USER;
+if(allocs->isWritable)
+permissions|=PERM_WRITEABLE;
+
+
+    uint32 current_page = (uint32)virtual_address;
+
+	for(int i = 0; i < frame; i++){
+		struct FrameInfo* Frame=NULL;
+		allocate_frame(&Frame);
+		if (Frame==NULL)
+			return E_NO_SHARE;
+		map_frame(myenv->env_page_directory, Frame, current_page, permissions);
+		allocs->framesStorage[i] = Frame;
+		current_page += PAGE_SIZE;
+	}
 	if (!holding_kspinlock(&AllShares.shareslock))
 		acquire_kspinlock(&AllShares.shareslock);
 
@@ -164,6 +185,7 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 
 	if (holding_kspinlock(&AllShares.shareslock))
 		release_kspinlock(&AllShares.shareslock);
+
 	return allocs->ID;
 }
 
@@ -176,7 +198,7 @@ int get_shared_object(int32 ownerID, char* shareName, void* virtual_address)
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #5 get_shared_object
 	//Your code is here
 	//Comment the following line
-	panic("get_shared_object() is not implemented yet...!!");
+//	panic("get_shared_object() is not implemented yet...!!");
 
 	struct Env* myenv = get_cpu_proc(); //The calling environment
 
@@ -186,6 +208,35 @@ int get_shared_object(int32 ownerID, char* shareName, void* virtual_address)
 	// RETURN:
 	//	a) ID of the shared object (its VA after masking out its msb) if success
 	//	b) E_SHARED_MEM_NOT_EXISTS if the shared object is not exists
+
+	struct Share*boll=find_share(ownerID,shareName);
+	if(boll == NULL)
+		{
+			return E_SHARED_MEM_NOT_EXISTS;
+		}
+
+		else {
+			uint32 farems= ROUNDUP(boll->size,PAGE_SIZE)/PAGE_SIZE;
+			uint32 per=PERM_USER;
+			if(boll->isWritable)
+				per |= PERM_WRITEABLE;
+			uint32 current_page = (uint32)virtual_address;
+
+				for(int i=0;i<farems;i++){
+					map_frame(myenv->env_page_directory , boll->framesStorage[i] , current_page , per);
+					current_page += PAGE_SIZE;
+				}
+				if (!holding_kspinlock(&AllShares.shareslock))
+					acquire_kspinlock(&AllShares.shareslock);
+
+				boll->references++;
+
+				if (holding_kspinlock(&AllShares.shareslock))
+					release_kspinlock(&AllShares.shareslock);
+
+				return boll->ID;
+
+		}
 
 }
 

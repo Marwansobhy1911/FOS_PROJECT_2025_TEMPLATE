@@ -98,16 +98,25 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 	for (uint32 va = start; va + size <= breakVA; va += PAGE_SIZE)
 	{
 		int ret = sys_create_shared_object(sharedVarName, size, isWritable, (void*)va);
-		if (ret == 0)
+		if(ret == E_NO_SHARE || ret == E_SHARED_MEM_EXISTS)
+			 {
+			 continue;
+			 }
+		uheapPageAllocStart = va + size;
 			return (void*)va;
 	}
 
 	// Expand region
 	uint32 va = uheapPageAllocBreak;
 	int ret = sys_create_shared_object(sharedVarName, size, isWritable, (void*)va);
-	if (ret == 0)
+	if(ret == E_NO_SHARE || ret == E_SHARED_MEM_EXISTS)
+		 {
+		return NULL;
+		 }
+	else
 	{
 		uheapPageAllocBreak += size;
+		uheapPageAllocStart = uheapPageAllocBreak;
 		return (void*)va;
 	}
 
