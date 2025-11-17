@@ -1033,6 +1033,7 @@ void initialize_environment(struct Env* e, uint32* ptr_user_page_directory, unsi
 #if USE_KHEAP == 1
 	{
 		LIST_INIT(&(e->page_WS_list));
+		LIST_INIT(&(e->temp_WS_list));
 		LIST_INIT(&(e->referenceStreamList));
 	}
 #else
