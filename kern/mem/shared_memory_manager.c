@@ -154,16 +154,16 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 	//	a) ID of the shared object (its VA after masking out its msb) if success
 	//	b) E_SHARED_MEM_EXISTS if the shared object already exists
 	//	c) E_NO_SHARE if failed to create a shared object
-	if (find_share(ownerID,shareName))
-		return E_SHARED_MEM_EXISTS;
+	struct Share* existing = find_share(ownerID, shareName);
 
+
+	if(existing != NULL)
+	    return E_SHARED_MEM_EXISTS;
 	struct Share*allocs=alloc_share(ownerID,shareName,size,isWritable);
 	if (allocs==NULL)
 		return E_NO_SHARE;
 uint32 frame=ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
-uint32 permissions = PERM_USER;
-if(allocs->isWritable)
-permissions|=PERM_WRITEABLE;
+uint32 permissions = PERM_USER | PERM_WRITEABLE;
 
 
     uint32 current_page = (uint32)virtual_address;
@@ -185,7 +185,6 @@ permissions|=PERM_WRITEABLE;
 
 	if (holding_kspinlock(&AllShares.shareslock))
 		release_kspinlock(&AllShares.shareslock);
-
 	return allocs->ID;
 }
 
