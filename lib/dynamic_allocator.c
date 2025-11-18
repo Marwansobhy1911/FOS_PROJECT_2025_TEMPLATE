@@ -317,7 +317,7 @@ void *alloc_block(uint32 size)
 
 
 
-			for(uint32 offset = 0; offset+sizePowOfTwo <= PAGE_SIZE; offset+=sizePowOfTwo){
+			for(uint32 offset = 0; offset < PAGE_SIZE; offset+=sizePowOfTwo){
 				uint32 blockAddress = pageStartVa + offset;
 				struct BlockElement *newBlock = (struct BlockElement*) blockAddress;
 				LIST_INSERT_TAIL(&freeBlockLists[index], newBlock);
