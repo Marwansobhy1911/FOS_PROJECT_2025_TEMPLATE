@@ -218,6 +218,7 @@ struct FrameInfo {
 	struct Env *proc;
 	//struct FrameInfo * next_alloc;
 	unsigned char isBuffered;
+	struct WorkingSetElement *myWS;
 };
 
 #endif /* !__ASSEMBLER__ */

@@ -424,7 +424,10 @@ void* malloc(uint32 size)
 //	spaceBeforeBreak = freeSpaceVa;
 	return (void*) freeSpaceVa;
 	//Comment the following line
-//	panic("malloc() is not implemented yet...!!");
+
+
+	//panic("malloc() is not implemented yet...!!");
+
 }
 
 //=================================
@@ -601,7 +604,9 @@ void free(void* virtual_address)
 
 
 	//Comment the following line
-//	panic("free() is not implemented yet...!!");
+
+	//panic("free() is not implemented yet...!!");
+
 }
 
 //=================================
@@ -619,12 +624,11 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 	//Your code is here
 	//Comment the following line
 	//panic("smalloc() is not implemented yet...!!");
+
+
 	size = ROUNDUP(size, PAGE_SIZE);
 	uint32 start = uheapPageAllocStart;
 	uint32 breakVA = uheapPageAllocBreak;
-
-	int ownerID = sys_getenvid();
-
 	// Search for a valid VA by probing the kernel
 	for (uint32 va = start; va + size <= breakVA; va += PAGE_SIZE)
 	{
@@ -636,7 +640,10 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 		uheapPageAllocStart = va + size;
 			return (void*)va;
 	}
-
+	if (breakVA + size > USER_HEAP_MAX)
+	{
+	        return NULL;
+	}
 	// Expand region
 	uint32 va = uheapPageAllocBreak;
 	int ret = sys_create_shared_object(sharedVarName, size, isWritable, (void*)va);
@@ -650,7 +657,6 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 		uheapPageAllocStart = uheapPageAllocBreak;
 		return (void*)va;
 	}
-
 	return NULL;
 }
 
@@ -667,7 +673,41 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #4 sget
 	//Your code is here
 	//Comment the following line
-	panic("sget() is not implemented yet...!!");
+	//panic("sget() is not implemented yet...!!");
+	 int size = sys_size_of_shared_object(ownerEnvID, sharedVarName);
+	    if (size < 0)                // E_SHARED_MEM_NOT_EXISTS
+	        return NULL;
+
+	    size = ROUNDUP(size, PAGE_SIZE);
+
+	    uint32 start   = uheapPageAllocStart;
+	    uint32 breakVA = uheapPageAllocBreak;
+
+	    // Search for suitable virtual address
+	    for (uint32 va = start; va + size <= breakVA; va += PAGE_SIZE)
+	    {
+	        int id = sys_get_shared_object(ownerEnvID, sharedVarName, (void*)va);
+	        if (id >= 0)             // success
+	        {
+	            uheapPageAllocStart = va + size;
+
+	            return (void*)va;
+	        }
+	        // on error: try next VA
+	    }
+	    uint32 va = uheapPageAllocBreak;
+	       int id = sys_get_shared_object(ownerEnvID, sharedVarName, (void*)va);
+	       if (id >= 0)
+	       {
+	           uheapPageAllocBreak += size;
+	           uheapPageAllocStart  = uheapPageAllocBreak;
+
+
+	           return (void*)va;
+	       }
+	    // No suitable space found
+	    return NULL;
+
 }
 
 
