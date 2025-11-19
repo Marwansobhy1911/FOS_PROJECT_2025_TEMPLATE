@@ -38,6 +38,8 @@ struct Command commands[] =
 		//*******************************//
 		{ "help", "Display this list of commands", command_help, 0 },
 		{ "kernel_info", "Display information about the kernel", command_kernel_info, 0 },
+		{ "ko", "Display information about the kernel", hhh, 0 },
+
 		{ "ikb", "Lab3.Example: shows mapping info of KERNEL_BASE" ,command_kernel_base_info, 0},
 		{ "dkb", "Lab3.Example: delete the mapping of KERNEL_BASE" ,command_del_kernel_base, 0},
 		{ "meminfo", "display info about RAM", command_meminfo, 0},
@@ -142,7 +144,11 @@ int command_help(int number_of_arguments, char **arguments)
 		cprintf("run %s - %s [User Program]\n", ptr_UserPrograms[i].name, ptr_UserPrograms[i].desc);
 	return 0;
 }
+int hhh(int n, char** a){
 
+
+	return 0;
+}
 //print information about kernel addresses and kernel size
 int command_kernel_info(int number_of_arguments, char **arguments )
 {
