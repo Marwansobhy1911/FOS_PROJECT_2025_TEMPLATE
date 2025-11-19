@@ -352,7 +352,7 @@ void* malloc(uint32 size)
 //	sys_allocate_user_mem(freeSpaceVa, sizeNeeded);
 //
 //	return (void*) freeSpaceVa;
-
+/// painic("fuck");
 	if(size <= DYN_ALLOC_MAX_BLOCK_SIZE){
 		return alloc_block(size);
 	}

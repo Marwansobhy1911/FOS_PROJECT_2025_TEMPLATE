@@ -42,7 +42,7 @@ int command_cls(int number_of_arguments, char **arguments);
 //=============
 //TODO: Lab2.Hands.On: declare the command function here
 
-
+int hhh(int n, char** a);
 //LAB3.Examples
 //=============
 int command_get_page_table(int , char **);
