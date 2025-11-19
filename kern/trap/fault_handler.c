@@ -393,8 +393,8 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	int init_size=LIST_SIZE(&(temp_WS));
 	int www = LIST_SIZE(initWorkingSet);
 
-	cprintf("init_size: %d\n",init_size);
-	cprintf("init_si: %d",www);
+	//cprintf("init_size: %d\n",init_size);
+	//cprintf("init_si: %d",www);
 
 	if(init_size <maxWSSize){
 		numOfFault += maxWSSize -init_size;
@@ -513,21 +513,21 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 
 		        LIST_INSERT_TAIL(&faulted_env->temp_WS_list, shadow);
 		    }
-		cprintf("[1] temp_WS_list size after init: %d\n", LIST_SIZE(&faulted_env->temp_WS_list));
+		//cprintf("[1] temp_WS_list size after init: %d\n", LIST_SIZE(&faulted_env->temp_WS_list));
 		}
 		fault_va = ROUNDDOWN(fault_va, PAGE_SIZE);
-		cprintf("\n==== FAULT on VA = %x ====\n", fault_va);
+		//cprintf("\n==== FAULT on VA = %x ====\n", fault_va);
 
 
 		uint32 perm = PERM_PRESENT | PERM_WRITEABLE|PERM_USER;
 
 		//2
 		uint32 *ptr = NULL;
-	//	get_page_table(faulted_env->env_page_directory, fault_va, &ptr);
+		get_page_table(faulted_env->env_page_directory, fault_va, &ptr);
 		struct FrameInfo * frame = get_frame_info(faulted_env->env_page_directory,fault_va,&ptr);
 
 		if (frame == NULL) {
-			cprintf("[2] Page table NOT FOUND for VA = %x\n", fault_va);
+			//cprintf("[2] Page table NOT FOUND for VA = %x\n", fault_va);
 			if (allocate_frame(&frame) != 0)
 				panic("no frame AValiable");//ahm 7aga tt2kd ink bt5d nos5a
 
@@ -536,7 +536,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 				panic("map not complete");
 		} else {
 			//inline void pt_set_page_permissions(uint32* directory, uint32 virtual_address, uint32 permissions_to_set, uint32 permissions_to_clear)
-		    cprintf("[2] Page table FOUND, SET PRESENT for %x\n", fault_va);
+		   // cprintf("[2] Page table FOUND, SET PRESENT for %x\n", fault_va);
 
 			pt_set_page_permissions(faulted_env->env_page_directory, fault_va,
 					PERM_PRESENT, 0);		// to set present =1
@@ -555,7 +555,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 
 		uint32 curSize = LIST_SIZE(&faulted_env->temp_WS_list);
 		if (isExist == 1) {
-		    cprintf("[3] Page already in Active WS -> SKIP\n");
+		 //   cprintf("[3] Page already in Active WS -> SKIP\n");
 
 //skip
 
@@ -565,14 +565,16 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 				while (myElem != NULL) {
 					struct WorkingSetElement *nextElem = LIST_NEXT(myElem);
 					pt_set_page_permissions(faulted_env->env_page_directory,myElem->virtual_address, 0, PERM_PRESENT); // to clear present
-					cprintf("   - Remove VA = %x from Active WS\n", myElem->virtual_address);
+					//cprintf("   - Remove VA = %x from Active WS\n", myElem->virtual_address);
 					LIST_REMOVE(&faulted_env->temp_WS_list, myElem);
 					kfree((void*)myElem);
 					myElem = nextElem;
 				}
-				 cprintf("[3] WS FULL → RESET pages + DELETE all entries\n");
-			}else
-			    cprintf("[3] Page NOT in WS AND WS not full > INSERT\n");
+				// cprintf("[3] WS FULL → RESET pages + DELETE all entries\n");
+			} else{
+
+			  //  cprintf("[3] Page NOT in WS AND WS not full > INSERT\n");
+			}
 
 			//4
 			myElem = (struct WorkingSetElement*) kmalloc(
@@ -580,7 +582,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			myElem->virtual_address = fault_va;
 			myElem->sweeps_counter = 0;
 			LIST_INSERT_TAIL(&faulted_env->temp_WS_list, myElem);
-			cprintf("[4] Added VA = %x to Active WS (newElem)\n", fault_va);
+		//	cprintf("[4] Added VA = %x to Active WS (newElem)\n", fault_va);
 
 		}
 
@@ -592,7 +594,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 				sizeof(struct PageRefElement));
 		curRef->virtual_address = fault_va;
 		LIST_INSERT_TAIL(&faulted_env->referenceStreamList, curRef);
-		cprintf("[5] Added VA = %x to Reference Stream\n", fault_va);
+		//cprintf("[5] Added VA = %x to Reference Stream\n", fault_va);
 
 
 		/**
@@ -662,100 +664,69 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			if (isPageReplacmentAlgorithmCLOCK()) {
 				//TODO: [PROJECT'25.IM#1] FAULT HANDLER II - #3 Clock Replacement
 				//Your code is here
+				struct WorkingSetElement * trace;
+				LIST_FOREACH(trace,&faulted_env->page_WS_list){
+					if(trace->virtual_address==fault_va){
+						pt_set_page_permissions(faulted_env->env_page_directory,trace->virtual_address, PERM_USED, 0);
+						return;
+					}
+				}
 
-				struct WorkingSetElement *cur =
-						faulted_env->page_last_WS_element;
-				if (cur == NULL)
-					cur = LIST_FIRST(&(faulted_env->page_WS_list));
+				trace = faulted_env->page_last_WS_element;
 
-				while (1) {
-					uint32 va = cur->virtual_address;
-					int perms = pt_get_page_permissions(
-							faulted_env->env_page_directory, va);
+				if (trace == NULL) {
+					trace = LIST_FIRST(&faulted_env->page_WS_list);
+				}
+				while(1){
+					uint32 Searching_va =trace->virtual_address;
+					uint32 perm =pt_get_page_permissions(faulted_env->env_page_directory,Searching_va);
 
-					if (perms == -1) {
-						// should not happen for a valid WS entry, but safe-guard
-						cur = cur->prev_next_info.le_next;
-						if (!cur)
-							cur = LIST_FIRST(&(faulted_env->page_WS_list));
+					if(perm & PERM_USED){ // second chance
+
+						pt_set_page_permissions(faulted_env->env_page_directory,Searching_va, 0,PERM_USED);
+						trace = trace->prev_next_info.le_next;
+						if(trace ==NULL) trace = LIST_FIRST(&faulted_env->page_WS_list);
 						continue;
 					}
 
-					if (perms & PERM_USED) {
-						// give second chance: clear used bit and advance
-						pt_set_page_permissions(faulted_env->env_page_directory,
-								va, 0, PERM_USED);
-						cur = cur->prev_next_info.le_next;
-						if (!cur)
-							cur = LIST_FIRST(&(faulted_env->page_WS_list));
-						continue;
+					uint32 *ptr=NULL;
+					struct FrameInfo * vFrame= get_frame_info(faulted_env->env_page_directory,Searching_va,&ptr);
+
+					if(perm & PERM_MODIFIED){
+						pf_update_env_page(faulted_env,Searching_va,vFrame);
 					}
 
-					/* ===== victim found (USED == 0) ===== */
+					unmap_frame(faulted_env->env_page_directory,Searching_va);
+					if(allocate_frame(&vFrame)== E_NO_MEM)
+						panic("\nno frame mapped\n");
 
-					// get victim frame info
-					uint32 *ptr_table = NULL;
-					struct FrameInfo *victim_frame = get_frame_info(
-							faulted_env->env_page_directory, va, &ptr_table);
-					uint32 victim_perms = pt_get_page_permissions(
-							faulted_env->env_page_directory, va);
-
-					// if modified, write back
-					if (victim_perms & PERM_MODIFIED) {
-						pf_update_env_page(faulted_env, va, victim_frame);
-					}
-
-					// unmap victim
-					unmap_frame(faulted_env->env_page_directory, va);
-
-					// allocate a NEW frame for the fault_va
-					struct FrameInfo *new_frame = NULL;
-					if (allocate_frame(&new_frame) != E_NO_MEM) {
-						// map new frame to fault_va
-						map_frame(faulted_env->env_page_directory, new_frame,
-								fault_va, PERM_USER | PERM_WRITEABLE|PERM_USED);
-
-						// read page content from page file (or create if stack/heap)
-						int r = pf_read_env_page(faulted_env, (void*) fault_va);
-						if (r == E_PAGE_NOT_EXIST_IN_PF) {
-							if (!((fault_va >= USER_HEAP_START
-									&& fault_va < USER_HEAP_MAX)
-									|| (fault_va >= USTACKBOTTOM
-											&& fault_va < USTACKTOP))) {
-								// invalid access: undo mapping and kill env
-								unmap_frame(faulted_env->env_page_directory,
-										fault_va);
-								cprintf(
-										"Accessing an address outside user heap and stack\n");
-								env_exit();
-							}
-							// else leave zero page (stack/heap new page)
+					map_frame(faulted_env->env_page_directory,vFrame,fault_va,PERM_WRITEABLE|PERM_USED|PERM_USER|PERM_PRESENT);
+					int r = pf_read_env_page(faulted_env, (void*) fault_va);
+					if (r == E_PAGE_NOT_EXIST_IN_PF) {
+						if (!((fault_va >= USER_HEAP_START&& fault_va < USER_HEAP_MAX)
+								|| (fault_va >= USTACKBOTTOM&& fault_va < USTACKTOP))) {
+							unmap_frame(faulted_env->env_page_directory,
+									fault_va);
+							cprintf(
+									"Accessing an address outside user heap and stack\n");
+							env_exit();
 						}
 
-						// now update WS element atomically (after successful map/read)
-						cur->virtual_address = fault_va;
-						cur->sweeps_counter = 0;
-
-						// link the new frame back to the ws element
-						new_frame->myWS = cur;
-
-						// advance page_last_WS_element to the next element after the victim
-						struct WorkingSetElement *next =
-								cur->prev_next_info.le_next;
-						if (next == NULL)
-							next = LIST_FIRST(&(faulted_env->page_WS_list));
-						faulted_env->page_last_WS_element = next;
-
-						break; // done replacement
-					} else {
-						// allocation failed: this is severe; you can panic or try next victim (but most kernels panic)
-						panic(
-								"page_fault_handler: allocate_frame() returned E_NO_MEM in CLOCK replacement");
 					}
+					trace->virtual_address =fault_va;
+					trace->sweeps_counter=0;
 
-					//Comment the following line
-					//panic("page_fault_handler().REPLACEMENT is not implemented yet...!!");
+					faulted_env->page_last_WS_element =trace->prev_next_info.le_next;
+					if(faulted_env->page_last_WS_element==NULL)
+						faulted_env->page_last_WS_element=LIST_FIRST(&faulted_env->page_WS_list);
+
+					break;
+
 				}
+
+
+				//Comment the following line
+				//panic("page_fault_handler().REPLACEMENT is not implemented yet...!!");
 			}
 		}
 	}
