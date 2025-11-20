@@ -145,6 +145,14 @@ int command_help(int number_of_arguments, char **arguments)
 	return 0;
 }
 int hhh(int n, char** a){
+	struct FrameInfo *c =NULL;
+	allocate_frame(&c);
+	cprintf("\n%x\n",c->prev_next_info.le_next);
+	uint32 * otr=NULL;
+	map_frame(ptr_page_directory,c,kheapPageAllocBreak,0);
+	cprintf("\n%x\n",c->prev_next_info.le_next);
+	if(c->prev_next_info.le_next==NULL)
+		panic("this is NULL");
 
 
 	return 0;

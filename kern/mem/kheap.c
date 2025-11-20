@@ -70,7 +70,7 @@ int myReserve714(uint32 va, uint32 numPage) {
 	int perm = PERM_PRESENT | PERM_WRITEABLE;
 	uint32 internal_start = va;
 
-	//Virtual_Page_number[va >> 12] = numPage;
+	Virtual_Page_number[va >> 12] = numPage;
 	struct FrameInfo * prev=NULL;
 	for (int i = 0; i < numPage; i++) {
 		Virtual_Page_number[va >> 12] = numPage;
@@ -226,15 +226,16 @@ void kfree(void* virtual_address) {
 	if (va >= kheapPageAllocStart && va < KERNEL_HEAP_MAX) {
 		//	va = ROUNDDOWN(va, PAGE_SIZE);
 
-		uint32 page_counter =0;// Virtual_Page_number[va >> 12];
+		uint32 page_counter = Virtual_Page_number[va >> 12];
 //		if (page_counter == 0)	return;
 		uint32 *ptr=NULL;
 		struct FrameInfo * del=get_frame_info(ptr_page_directory,va,&ptr);
+		Virtual_Page_number[va >> 12] = 0;
 		while(del!=NULL){
 			struct FrameInfo * nxt=del->prev_next_info.le_next;
 			del->prev_next_info.le_next=NULL;
 			return_page((void*) del->pageNumber);
-			page_counter++;
+			//page_counter++;
 			del = nxt;
 		}
 		/*for (int i = 0; i < page_counter; ++i) {

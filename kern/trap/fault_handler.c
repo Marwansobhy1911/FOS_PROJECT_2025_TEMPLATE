@@ -513,10 +513,8 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 
 		        LIST_INSERT_TAIL(&faulted_env->temp_WS_list, shadow);
 		    }
-		//cprintf("[1] temp_WS_list size after init: %d\n", LIST_SIZE(&faulted_env->temp_WS_list));
 		}
 		fault_va = ROUNDDOWN(fault_va, PAGE_SIZE);
-		//cprintf("\n==== FAULT on VA = %x ====\n", fault_va);
 
 
 		uint32 perm = PERM_PRESENT | PERM_WRITEABLE|PERM_USER;
@@ -527,7 +525,6 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 		struct FrameInfo * frame = get_frame_info(faulted_env->env_page_directory,fault_va,&ptr);
 
 		if (frame == NULL) {
-			//cprintf("[2] Page table NOT FOUND for VA = %x\n", fault_va);
 			if (allocate_frame(&frame) != 0)
 				panic("no frame AValiable");//ahm 7aga tt2kd ink bt5d nos5a
 
@@ -536,7 +533,6 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 				panic("map not complete");
 		} else {
 			//inline void pt_set_page_permissions(uint32* directory, uint32 virtual_address, uint32 permissions_to_set, uint32 permissions_to_clear)
-		   // cprintf("[2] Page table FOUND, SET PRESENT for %x\n", fault_va);
 
 			pt_set_page_permissions(faulted_env->env_page_directory, fault_va,
 					PERM_PRESENT, 0);		// to set present =1
@@ -555,7 +551,6 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 
 		uint32 curSize = LIST_SIZE(&faulted_env->temp_WS_list);
 		if (isExist == 1) {
-		 //   cprintf("[3] Page already in Active WS -> SKIP\n");
 
 //skip
 
@@ -565,15 +560,15 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 				while (myElem != NULL) {
 					struct WorkingSetElement *nextElem = LIST_NEXT(myElem);
 					pt_set_page_permissions(faulted_env->env_page_directory,myElem->virtual_address, 0, PERM_PRESENT); // to clear present
-					//cprintf("   - Remove VA = %x from Active WS\n", myElem->virtual_address);
+
 					LIST_REMOVE(&faulted_env->temp_WS_list, myElem);
 					kfree((void*)myElem);
 					myElem = nextElem;
 				}
-				// cprintf("[3] WS FULL → RESET pages + DELETE all entries\n");
+
 			} else{
 
-			  //  cprintf("[3] Page NOT in WS AND WS not full > INSERT\n");
+
 			}
 
 			//4
@@ -582,7 +577,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			myElem->virtual_address = fault_va;
 			myElem->sweeps_counter = 0;
 			LIST_INSERT_TAIL(&faulted_env->temp_WS_list, myElem);
-		//	cprintf("[4] Added VA = %x to Active WS (newElem)\n", fault_va);
+
 
 		}
 
@@ -664,28 +659,28 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			if (isPageReplacmentAlgorithmCLOCK()) {
 				//TODO: [PROJECT'25.IM#1] FAULT HANDLER II - #3 Clock Replacement
 				//Your code is here
-				struct WorkingSetElement * trace;
-				LIST_FOREACH(trace,&faulted_env->page_WS_list){
-					if(trace->virtual_address==fault_va){
-						pt_set_page_permissions(faulted_env->env_page_directory,trace->virtual_address, PERM_USED, 0);
+				//struct WorkingSetElement * trace;
+				LIST_FOREACH(victimWSElement,&faulted_env->page_WS_list){
+					if(victimWSElement->virtual_address==fault_va){
+						pt_set_page_permissions(faulted_env->env_page_directory,victimWSElement->virtual_address, PERM_USED, 0);
 						return;
 					}
 				}
 
-				trace = faulted_env->page_last_WS_element;
+				victimWSElement = faulted_env->page_last_WS_element;
 
-				if (trace == NULL) {
-					trace = LIST_FIRST(&faulted_env->page_WS_list);
+				if (victimWSElement == NULL) {
+					victimWSElement = LIST_FIRST(&faulted_env->page_WS_list);
 				}
 				while(1){
-					uint32 Searching_va =trace->virtual_address;
+					uint32 Searching_va =victimWSElement->virtual_address;
 					uint32 perm =pt_get_page_permissions(faulted_env->env_page_directory,Searching_va);
 
 					if(perm & PERM_USED){ // second chance
 
 						pt_set_page_permissions(faulted_env->env_page_directory,Searching_va, 0,PERM_USED);
-						trace = trace->prev_next_info.le_next;
-						if(trace ==NULL) trace = LIST_FIRST(&faulted_env->page_WS_list);
+						victimWSElement = victimWSElement->prev_next_info.le_next;
+						if(victimWSElement ==NULL) victimWSElement = LIST_FIRST(&faulted_env->page_WS_list);
 						continue;
 					}
 
@@ -713,10 +708,10 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 						}
 
 					}
-					trace->virtual_address =fault_va;
-					trace->sweeps_counter=0;
+					victimWSElement->virtual_address =fault_va;
+					victimWSElement->sweeps_counter=0;
 
-					faulted_env->page_last_WS_element =trace->prev_next_info.le_next;
+					faulted_env->page_last_WS_element =victimWSElement->prev_next_info.le_next;
 					if(faulted_env->page_last_WS_element==NULL)
 						faulted_env->page_last_WS_element=LIST_FIRST(&faulted_env->page_WS_list);
 
@@ -727,6 +722,19 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 
 				//Comment the following line
 				//panic("page_fault_handler().REPLACEMENT is not implemented yet...!!");
+			}else if (isPageReplacmentAlgorithmLRU(PG_REP_LRU_TIME_APPROX))
+			{
+				//TODO: [PROJECT'25.IM#6] FAULT HANDLER II - #2 LRU Aging Replacement
+				//Your code is here
+				//Comment the following line
+				panic("page_fault_handler().REPLACEMENT is not implemented yet...!!");
+			}
+			else if (isPageReplacmentAlgorithmModifiedCLOCK())
+			{
+				//TODO: [PROJECT'25.IM#6] FAULT HANDLER II - #3 Modified Clock Replacement
+				//Your code is here
+				//Comment the following line
+				panic("page_fault_handler().REPLACEMENT is not implemented yet...!!");
 			}
 		}
 	}
