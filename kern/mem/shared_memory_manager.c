@@ -211,13 +211,13 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 		{
 		uint32 notmyva=(uint32) virtual_address;
 		int counter=0;
-		while(countfree)
+		while(countfree>0)
 		{
+			if (pt_get_page_permissions(myenv->env_page_directory,notmyva)!=0)
 		unmap_frame(myenv->env_page_directory,notmyva)	;
 		if (ifalloc->framesStorage[counter]!=NULL)
 		{
 			free_frame(ifalloc->framesStorage[counter]);
-			ifalloc->framesStorage[counter]=NULL;
 		}
 		notmyva=notmyva+PAGE_SIZE;
 		countfree=countfree-1;
@@ -295,12 +295,26 @@ if (!holding_kspinlock(&AllShares.shareslock))
 //it should free its framesStorage and the share object itself
 void free_share(struct Share* ptrShare)
 {
+	if (ptrShare==NULL)
+		return;
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - free_share
 	//Your code is here
 	//Comment the following line
-	panic("free_share() is not implemented yet...!!");
-}
+	//panic("free_share() is not implemented yet...!!");
+	else
+	{
+		if (!holding_kspinlock(&AllShares.shareslock))
+				acquire_kspinlock(&AllShares.shareslock);
+		LIST_REMOVE(&AllShares.shares_list,ptrShare);
+		if (holding_kspinlock(&AllShares.shareslock))
+			release_kspinlock(&AllShares.shareslock);
+		   int counter = 0;
+		    int countfree = ptrShare->size / PAGE_SIZE;
+		    kfree(ptrShare->framesStorage);
+		    kfree(ptrShare);
+	}
 
+}
 
 //=========================
 // [2] Free Share Object:
