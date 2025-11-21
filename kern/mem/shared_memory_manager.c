@@ -259,38 +259,32 @@ int get_shared_object(int32 ownerID, char* shareName, void* virtual_address)
 	// RETURN:
 	//	a) ID of the shared object (its VA after masking out its msb) if success
 	//	b) E_SHARED_MEM_NOT_EXISTS if the shared object is not exists
-
-	struct Share*boll=find_share(ownerID,shareName);
-	if(boll == NULL)
-		{
-			return E_SHARED_MEM_NOT_EXISTS;
-		}
-
-		else {
-			uint32 farems= ROUNDUP(boll->size,PAGE_SIZE)/PAGE_SIZE;
-			uint32 per=PERM_USER;
-			if(boll->isWritable)
-				per |= PERM_WRITEABLE;
-			uint32 current_page = (uint32)virtual_address;
-
-				for(int i=0;i<farems;i++){
-					map_frame(myenv->env_page_directory , boll->framesStorage[i] , current_page , per);
-					current_page += PAGE_SIZE;
-				}
-				if (!holding_kspinlock(&AllShares.shareslock))
-					acquire_kspinlock(&AllShares.shareslock);
-
-				boll->references++;
-
-				if (holding_kspinlock(&AllShares.shareslock))
-					release_kspinlock(&AllShares.shareslock);
-
-				return boll->ID;
-
-		}
-
+	struct Share*ifexaect=find_share(ownerID,shareName);
+	if (!((uint32)ifexaect^0))
+	{
+	return -16;
+	}
+	int size=size_of_shared_object(ownerID,shareName);
+	int rounded=ROUNDUP(size,PAGE_SIZE);
+	int realsize=rounded/PAGE_SIZE;
+	uint32 per=PERM_USER;
+	per = ifexaect->isWritable ? (per|PERM_WRITEABLE): per;
+    uint32 curva=(uint32) virtual_address;
+int count=0;
+int inc=1;
+while (count<realsize)
+{
+map_frame(myenv->env_page_directory,ifexaect->framesStorage[count],curva,per);
+curva+=PAGE_SIZE;
+count+=inc;
 }
-
+if (!holding_kspinlock(&AllShares.shareslock))
+		acquire_kspinlock(&AllShares.shareslock);
+	ifexaect->references=ifexaect->references+inc;
+	if (holding_kspinlock(&AllShares.shareslock))
+		release_kspinlock(&AllShares.shareslock);
+	return ifexaect->ID;
+}
 //==================================================================================//
 //============================== BONUS FUNCTIONS ===================================//
 //==================================================================================//
