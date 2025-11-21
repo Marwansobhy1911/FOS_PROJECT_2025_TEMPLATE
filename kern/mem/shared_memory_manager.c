@@ -104,36 +104,52 @@ int size_of_shared_object(int32 ownerID, char* shareName)
 //Return: allocatedObject (pointer to struct Share) passed by reference
 struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isWritable)
 {
+	void* MYNULL= NULL;
+	uint32 MASK=0x7FFFFFFF;
+	uint32 sizes=sizeof(struct Share);
 	if (!(size ^ 0))
-		return NULL;
-	struct Share*q=(struct Share*) kmalloc(sizeof(struct Share));
-	if (q==NULL)
-		return NULL;
-	q->ownerID=ownerID;
-	q->size=size;
-	q->isWritable=isWritable;
-	q->references = 1;
-	strncpy(q->name, shareName, 64);
-		q->name[63] = '\0';
-		uint32 va = (uint32) q;
-		q->ID = va & 0x7FFFFFFF;
-		uint32 qew=ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
-		q->framesStorage=(struct FrameInfo**) kmalloc(qew * sizeof(struct FrameInfo*));
-		if (q->framesStorage==NULL)
+			return MYNULL;
+	if (ownerID<0)
+		return MYNULL;
+	if (!((uint32)shareName^0))
+			return MYNULL;
+	if (isWritable&~1)
+		return MYNULL;
+	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
+	//Your code is here
+	//Comment the following line
+	//panic("alloc_share() is not implemented yet...!!");
+	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
+	//Your code is here
+	//Comment the following line
+	//panic("alloc_share() is not implemented yet...!!");
+	struct Share*tocheackshare=(struct Share*)kmalloc(sizes);
+	if (!((uint32)tocheackshare^0))
+		return MYNULL;
+	else
+	{
+		struct Share*torutrn=tocheackshare;
+		uint32 torutrnva=(uint32)torutrn;
+		torutrn->ID=torutrnva&MASK;
+		uint32 numofpages=ROUNDUP(size,PAGE_SIZE);
+		uint32 nums=numofpages/PAGE_SIZE;
+		uint32 sizess=sizeof(struct FrameInfo*);
+		uint32 numss=nums*sizess;
+		torutrn->framesStorage=(struct FrameInfo**)kmalloc(numss);
+		if (!((uint32)torutrn->framesStorage^0))
 		{
-			kfree(q);
-			return NULL;
+			kfree(torutrn);
+				return MYNULL;
 		}
-	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
-	//Your code is here
-	//Comment the following line
-	//panic("alloc_share() is not implemented yet...!!");
-		memset(q->framesStorage, 0, qew * sizeof(struct FrameInfo*));
-	return q;
-	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #1 alloc_share
-	//Your code is here
-	//Comment the following line
-	//panic("alloc_share() is not implemented yet...!!");
+		torutrn->isWritable=isWritable;
+		strncpy(torutrn->name,shareName,64);
+		torutrn->name[63]='\0';
+		torutrn->references=1;
+		torutrn->size=size;
+		memset(torutrn->framesStorage,0,numss);
+		torutrn->ownerID=ownerID;
+return torutrn;
+	}
 }
 
 //=========================
@@ -141,51 +157,87 @@ struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isW
 //=========================
 int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWritable, void* virtual_address)
 {
+	struct Env* myenv = get_cpu_proc(); //The calling environment
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #3 create_shared_object
 	//Your code is here
 	//Comment the following line
 	//panic("create_shared_object() is not implemented yet...!!");
-
-	struct Env* myenv = get_cpu_proc(); //The calling environment
-
 	// This function should create the shared object at the given virtual address with the given size
 	// and return the ShareObjectID
 	// RETURN:
 	//	a) ID of the shared object (its VA after masking out its msb) if success
 	//	b) E_SHARED_MEM_EXISTS if the shared object already exists
 	//	c) E_NO_SHARE if failed to create a shared object
-	struct Share* existing = find_share(ownerID, shareName);
+	if (ownerID<0)
+		return -14;
+	if (!((uint32)shareName^0))
+		return -14;
+	if (!(size ^ 0))
+		return -14;
+	if (isWritable&~1)
+		return -14;
+	struct Share*ifexaect=find_share(ownerID,shareName);
+	if (!(!((uint32)ifexaect^0)))
+	{
 
-
-	if(existing != NULL)
-	    return E_SHARED_MEM_EXISTS;
-	struct Share*allocs=alloc_share(ownerID,shareName,size,isWritable);
-	if (allocs==NULL)
-		return E_NO_SHARE;
-uint32 frame=ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
-uint32 permissions = PERM_USER | PERM_WRITEABLE;
-
-
-    uint32 current_page = (uint32)virtual_address;
-
-	for(int i = 0; i < frame; i++){
-		struct FrameInfo* Frame=NULL;
-		allocate_frame(&Frame);
-		if (Frame==NULL)
-			return E_NO_SHARE;
-		map_frame(myenv->env_page_directory, Frame, current_page, permissions);
-		allocs->framesStorage[i] = Frame;
-		current_page += PAGE_SIZE;
+		return -15;
 	}
-	if (!holding_kspinlock(&AllShares.shareslock))
-		acquire_kspinlock(&AllShares.shareslock);
+	struct Share*ifalloc=alloc_share(ownerID,shareName,size,isWritable);
+	if (!((uint32)ifalloc^0))
+	{
+			return -14;
+	}
+	else
+	{
+		uint32 Myper=PERM_WRITEABLE;
+		Myper=Myper|PERM_USER;
+		uint32 rounded=ROUNDUP(size,PAGE_SIZE);
+		uint32 myva=(uint32) virtual_address;
+		uint32 Numofframes=rounded/PAGE_SIZE;
+		uint32 countwhile=0;
+		uint32 countfree=0;
+		while(countwhile<Numofframes)
+		{
+		struct FrameInfo*frames=NULL;
+		allocate_frame(&frames);
+		if (!(!((uint32)frames^0)))
+		{
+			map_frame(myenv->env_page_directory,frames,myva,Myper);
+			ifalloc->framesStorage[countwhile]=frames;
+			myva=myva+PAGE_SIZE;
+			countfree=countfree+1;
+		}
+		else
+		{
+		uint32 notmyva=(uint32) virtual_address;
+		int counter=0;
+		while(countfree)
+		{
+		unmap_frame(myenv->env_page_directory,notmyva)	;
+		if (ifalloc->framesStorage[counter]!=NULL)
+		{
+			free_frame(ifalloc->framesStorage[counter]);
+			ifalloc->framesStorage[counter]=NULL;
+		}
+		notmyva=notmyva+PAGE_SIZE;
+		countfree=countfree-1;
+		counter=counter+1;
+		}
+		kfree(ifalloc->framesStorage);
+		kfree(ifalloc);
+		return -14;
+		}
+		countwhile=countwhile+1;
+		}
+		uint32 vaid=ifalloc->ID;
 
-	//if return not null: add the shares list
-	LIST_INSERT_TAIL(&AllShares.shares_list, allocs);
-
-	if (holding_kspinlock(&AllShares.shareslock))
-		release_kspinlock(&AllShares.shareslock);
-	return allocs->ID;
+		if (!holding_kspinlock(&AllShares.shareslock))
+			acquire_kspinlock(&AllShares.shareslock);
+		LIST_INSERT_TAIL(&AllShares.shares_list,ifalloc);
+		if (holding_kspinlock(&AllShares.shareslock))
+			release_kspinlock(&AllShares.shareslock);
+		return vaid;
+	}
 }
 
 
