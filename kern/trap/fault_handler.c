@@ -119,8 +119,8 @@ uint32 getModifiedBufferLength() {
 //==================
 void fault_handler_init() {
 	//setPageReplacmentAlgorithmLRU(PG_REP_LRU_TIME_APPROX);
-	//setPageReplacmentAlgorithmOPTIMAL();
-	setPageReplacmentAlgorithmCLOCK();
+	setPageReplacmentAlgorithmOPTIMAL();
+	//setPageReplacmentAlgorithmCLOCK();
 	//setPageReplacmentAlgorithmModifiedCLOCK();
 	enableBuffering(0);
 	enableModifiedBuffer(0);
@@ -319,38 +319,18 @@ void table_fault_handler(struct Env * curenv, uint32 fault_va) {
  */
 void delete_WS_and_Ref(struct WS_List *tempWS, struct PageRef_List *tempRef)
 {
-//	panic("delete_WS_and_Ref() is not implemented yet...!!");
-    // =========================
-    // 1) Delete temp Working Set
-    // =========================
-    struct WorkingSetElement *elem, *nextElem;
-
-    elem = LIST_FIRST(tempWS);
-    while (elem != NULL)
-    {
-        nextElem = LIST_NEXT(elem);
-        LIST_REMOVE(tempWS, elem);
-        kfree((void*)elem);   // free shadow element
-        elem = nextElem;
-    }
-
-    // Initialize empty WS list after deletion
-    LIST_INIT(tempWS);
-
-
-    struct PageRefElement *ref, *nextRef;
-
-    ref = LIST_FIRST(tempRef);
-    while (ref != NULL)
-    {
-        nextRef = LIST_NEXT(ref);
-        LIST_REMOVE(tempRef, ref);
-        kfree((void*)ref);
-        ref = nextRef;
-    }
-
-    // Initialize empty reference list
-    LIST_INIT(tempRef);
+   struct WorkingSetElement *del_ws;
+   while(!LIST_EMPTY(tempWS)){
+	   del_ws = LIST_FIRST(tempWS);
+	   LIST_REMOVE(tempWS,del_ws);
+	   kfree((void*)del_ws);
+   }
+   struct PageRefElement *del_ref;
+   while(!LIST_EMPTY(tempRef)){
+	   del_ref = LIST_FIRST(tempRef);
+	   LIST_REMOVE(tempRef,del_ref);
+  	   kfree((void*)del_ref);
+     }
 }
 struct VictimData{
 	uint32 va;
@@ -391,10 +371,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	int numOfFault=0;
 	struct PageRefElement * checker= LIST_FIRST(&(temp_ref));
 	int init_size=LIST_SIZE(&(temp_WS));
-	int www = LIST_SIZE(initWorkingSet);
-
-	//cprintf("init_size: %d\n",init_size);
-	//cprintf("init_si: %d",www);
+	int wwe = LIST_SIZE(initWorkingSet);
 
 	if(init_size <maxWSSize){
 		numOfFault += maxWSSize -init_size;
@@ -517,14 +494,23 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 		fault_va = ROUNDDOWN(fault_va, PAGE_SIZE);
 
 
+		//3
+		struct WorkingSetElement *myElem;
+		int isExist = 0;		//0 ->false
+		LIST_FOREACH(myElem,&faulted_env->temp_WS_list)
+		{
+			if (myElem->virtual_address == fault_va) {
+				isExist = 1;
+				break;
+			}
+		}
 		uint32 perm = PERM_PRESENT | PERM_WRITEABLE|PERM_USER;
 
 		//2
 		uint32 *ptr = NULL;
-		get_page_table(faulted_env->env_page_directory, fault_va, &ptr);
 		struct FrameInfo * frame = get_frame_info(faulted_env->env_page_directory,fault_va,&ptr);
 
-		if (frame == NULL) {
+		if (frame == NULL && isExist!=1 ) {
 			if (allocate_frame(&frame) != 0)
 				panic("no frame AValiable");//ahm 7aga tt2kd ink bt5d nos5a
 
@@ -538,23 +524,9 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 					PERM_PRESENT, 0);		// to set present =1
 		}
 
-		//3
-		struct WorkingSetElement *myElem;
-		int isExist = 0;		//0 ->false
-		LIST_FOREACH(myElem,&faulted_env->temp_WS_list)
-		{
-			if (myElem->virtual_address == fault_va) {
-				isExist = 1;
-				break;
-			}
-		}
 
 		uint32 curSize = LIST_SIZE(&faulted_env->temp_WS_list);
-		if (isExist == 1) {
-
-//skip
-
-		} else {
+		if (isExist != 1) {
 			if (curSize == faulted_env->page_WS_max_size) {
 				myElem = LIST_FIRST(&(faulted_env->temp_WS_list));
 				while (myElem != NULL) {
@@ -578,6 +550,10 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			myElem->sweeps_counter = 0;
 			LIST_INSERT_TAIL(&faulted_env->temp_WS_list, myElem);
 
+
+		} else {
+
+//skip
 
 		}
 

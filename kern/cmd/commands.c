@@ -145,7 +145,7 @@ int command_help(int number_of_arguments, char **arguments)
 	return 0;
 }
 int hhh(int n, char** a){
-	struct FrameInfo *c =NULL;
+/*	struct FrameInfo *c =NULL;
 	allocate_frame(&c);
 	cprintf("\n%x\n",c->prev_next_info.le_next);
 	uint32 * otr=NULL;
@@ -153,7 +153,104 @@ int hhh(int n, char** a){
 	cprintf("\n%x\n",c->prev_next_info.le_next);
 	if(c->prev_next_info.le_next==NULL)
 		panic("this is NULL");
+*/
+	cprintf("\n==============================\n");
+	cprintf("   PAGE-LEVEL KREALLOC TEST   \n");
+	cprintf("==============================\n");
 
+	int score = 0;
+	int total = 7;
+	uint32 P = 4096;
+
+	/* TEST 1 */
+	cprintf("\n[TEST 1] kmalloc(4KB)\n");
+	char *p = kmalloc(P);
+	int ok = (p != NULL);
+	if (!ok) goto fail_test;
+	for (int i = 0; i < P; i++) p[i] = 0xAA;
+	cprintf(ok ? "[PASS]\n" : "[FAIL]\n");
+	if (ok) score++;
+
+	/* TEST 2 */
+	cprintf("\n[TEST 2] krealloc 4KB -> 8KB\n");
+	char *p2 = krealloc(p, 2*P);
+	cprintf(" ptr: %p -> %p\n", p, p2);
+	ok = (p2 != NULL);
+	if (!ok) goto fail_test;
+	for (uint32 i = 0; i < P; i++)
+	    if ((unsigned char)p2[i] != 0xAA) { ok = 0; break; }
+	cprintf(ok ? "[PASS] preserved\n" : "[FAIL] corruption\n");
+	if (ok) score++;
+	for (int i = P; i < 2*P; i++) p2[i] = 0xBB;
+
+	/* TEST 3 */
+	cprintf("\n[TEST 3] krealloc 8KB -> 12KB\n");
+	char *p3 = krealloc(p2, 3*P);
+	cprintf(" ptr: %p -> %p\n", p2, p3);
+	ok = (p3 != NULL);
+	if (!ok) goto fail_test;
+	for (uint32 i = 0; i < 2*P; i++) {
+	    char expected = (i < P ? 0xAA : 0xBB);
+	    if ((unsigned char)p3[i] != (unsigned char)expected) { ok = 0; break; }
+	}
+	cprintf(ok ? "[PASS]\n" : "[FAIL]\n");
+	if (ok) score++;
+	for (int i = 2*P; i < 3*P; i++) p3[i] = 0xCC;
+
+	/* TEST 4 */
+	cprintf("\n[TEST 4] krealloc 12KB -> 16KB\n");
+	char *p4 = krealloc(p3, 4*P);
+	cprintf(" ptr: %p -> %p\n", p3, p4);
+	ok = (p4 != NULL);
+	if (!ok) goto fail_test;
+	for (uint32 i = 0; i < 3*P; i++) {
+	    char expected = (i < P ? 0xAA : (i < 2*P ? 0xBB : 0xCC));
+	    if ((unsigned char)p4[i] != (unsigned char)expected) { ok = 0; break; }
+	}
+	cprintf(ok ? "[PASS]\n" : "[FAIL]\n");
+	if (ok) score++;
+	for (int i = 3*P; i < 4*P; i++) p4[i] = 0xDD;
+
+	/* TEST 5 */
+	cprintf("\n[TEST 5] krealloc 16KB -> 8KB\n");
+	char *p5 = krealloc(p4, 2*P);
+	cprintf(" ptr: %p -> %p\n", p4, p5);
+	ok = (p5 != NULL);
+	if (!ok) goto fail_test;
+	for (uint32 i = 0; i < 2*P; i++) {
+	    char expected = (i < P ? 0xAA : 0xBB);
+	    if ((unsigned char)p5[i] != (unsigned char)expected) { ok = 0; break; }
+	}
+	cprintf(ok ? "[PASS]\n" : "[FAIL]\n");
+	if (ok) score++;
+
+	/* TEST 6 */
+	cprintf("\n[TEST 6] krealloc 8KB -> 4KB\n");
+	char *p6 = krealloc(p5, P);
+	cprintf(" ptr: %p -> %p\n", p5, p6);
+	ok = (p6 != NULL);
+	if (!ok) goto fail_test;
+	for (uint32 i = 0; i < P; i++)
+	    if ((unsigned char)p6[i] != 0xAA) { ok = 0; break; }
+	cprintf(ok ? "[PASS]\n" : "[FAIL]\n");
+	if (ok) score++;
+
+	/* TEST 7 */
+	cprintf("\n[TEST 7] krealloc(ptr,0)\n");
+	void* p7 = krealloc(p6, 0);
+	ok = (p7 == NULL);
+	cprintf(ok ? "[PASS]\n" : "[FAIL]\n");
+	if (ok) score++;
+
+	goto finish_test;
+
+	fail_test:
+	    cprintf("[KERNEL PANIC] test could not continue\n");
+
+	finish_test:
+	cprintf("\n==============================\n");
+	cprintf(" FINAL SCORE: %d / %d\n", score, total);
+	cprintf("==============================\n");
 
 	return 0;
 }

@@ -953,10 +953,16 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 void delete_user_kern_stack(struct Env* e)
 {
 #if USE_KHEAP
-	//TODO: [PROJECT'25.BONUS#4] EXIT #1 & #2 - delete_user_kern_stack
+	//TODO: [PROJECT'25.BONUS#4 done] EXIT #1 & #2 - delete_user_kern_stack
 	// Write your code here, remove the panic and write your code
-	panic("delete_user_kern_stack() is not implemented yet...!!");
-
+	//panic("delete_user_kern_stack() is not implemented yet...!!");
+	void* nn=NULL;
+	uint32* pager_rr = (uint32 *)nn;
+	uint32 myStackk714 = (uint32) e->kstack;
+	get_page_table(e->env_page_directory, myStackk714, &pager_rr);
+	uint32 temp_perm= pager_rr[PTX(myStackk714)] | (PERM_PRESENT);
+	pager_rr[PTX(myStackk714)] =temp_perm;
+	kfree((void*) myStackk714);
 	//Delete the allocated space for the user kernel stack of this process "e"
 	//remember to delete the bottom GUARD PAGE (i.e. not mapped)
 	//NEED TO FIND THE CORRECT PLACE TO CALL IT!
