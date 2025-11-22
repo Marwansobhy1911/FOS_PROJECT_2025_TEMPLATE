@@ -1038,6 +1038,7 @@ void initialize_environment(struct Env* e, uint32* ptr_user_page_directory, unsi
 	// Allocate the page working set
 #if USE_KHEAP == 1
 	{
+		//TODO: temp list init
 		LIST_INIT(&(e->page_WS_list));
 		LIST_INIT(&(e->temp_WS_list));
 		LIST_INIT(&(e->referenceStreamList));

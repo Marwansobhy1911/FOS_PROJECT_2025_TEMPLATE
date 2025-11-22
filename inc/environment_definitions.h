@@ -145,6 +145,9 @@ struct Env {
 #if USE_KHEAP
 	struct WS_List page_WS_list ;					//List of WS elements
 	struct WS_List temp_WS_list;
+	struct WS_List free_WS_list;
+	int isInit;
+
 	struct WorkingSetElement* page_last_WS_element;	//ptr to last inserted WS element
 	struct PageRef_List referenceStreamList;		//List of page references stream to be used for OPTIMAL replacement strategy
 	uint32 *prepagedVAs;							//Initial virtual addresses after fetching the process into RAM
