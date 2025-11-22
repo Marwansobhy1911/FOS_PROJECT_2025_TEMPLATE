@@ -198,35 +198,11 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 		uint32 countfree=0;
 		while(countwhile<Numofframes)
 		{
-		struct FrameInfo*frames=NULL;
+		struct FrameInfo*frames;
 		allocate_frame(&frames);
-		if (!(!((uint32)frames^0)))
-		{
 			map_frame(myenv->env_page_directory,frames,myva,Myper);
 			ifalloc->framesStorage[countwhile]=frames;
 			myva=myva+PAGE_SIZE;
-			countfree=countfree+1;
-		}
-		else
-		{
-		uint32 notmyva=(uint32) virtual_address;
-		int counter=0;
-		while(countfree>0)
-		{
-			if (pt_get_page_permissions(myenv->env_page_directory,notmyva)!=0)
-		unmap_frame(myenv->env_page_directory,notmyva)	;
-		if (ifalloc->framesStorage[counter]!=NULL)
-		{
-			free_frame(ifalloc->framesStorage[counter]);
-		}
-		notmyva=notmyva+PAGE_SIZE;
-		countfree=countfree-1;
-		counter=counter+1;
-		}
-		kfree(ifalloc->framesStorage);
-		kfree(ifalloc);
-		return -14;
-		}
 		countwhile=countwhile+1;
 		}
 		uint32 vaid=ifalloc->ID;
