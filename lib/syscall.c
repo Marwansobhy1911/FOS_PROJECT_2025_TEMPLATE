@@ -299,7 +299,7 @@ void sys_env_set_priority(int32 envID, int priority)
 		return;
 	}
 
-	env_set_priority(envID, priority);
+	//env_set_priority(envID, priority);
 	return;
 }
 //=============================================

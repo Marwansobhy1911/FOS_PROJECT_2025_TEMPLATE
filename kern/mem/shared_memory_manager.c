@@ -270,7 +270,7 @@ if (!holding_kspinlock(&AllShares.shareslock))
 //delete the given shared object from the "shares_list"
 //it should free its framesStorage and the share object itself
 void free_share(struct Share* ptrShare)
-{
+{/*
 	if (ptrShare==NULL)
 		return;
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - free_share
@@ -289,7 +289,7 @@ void free_share(struct Share* ptrShare)
 		    kfree(ptrShare->framesStorage);
 		    kfree(ptrShare);
 	}
-
+*/
 }
 
 //=========================
@@ -300,7 +300,7 @@ int delete_shared_object(int32 sharedObjectID, void *startVA)
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - delete_shared_object
 	//Your code is here
 	//Comment the following line
-	//panic("delete_shared_object() is not implemented yet...!!");
+	panic("delete_shared_object() is not implemented yet...!!");
 
 	struct Env* myenv = get_cpu_proc(); //The calling environment
 
@@ -317,7 +317,7 @@ int delete_shared_object(int32 sharedObjectID, void *startVA)
 	//	4) Update references
 	//	5) If this is the last share, delete the share object (use free_share())
 	//	6) Flush the cache "tlbflush()"
-	struct Share*shared;
+/*	struct Share*shared;
 	int found=-1;
 	if (!holding_kspinlock(&AllShares.shareslock))
 		acquire_kspinlock(&AllShares.shareslock);
@@ -378,5 +378,5 @@ get_page_table(myenv->env_page_directory,va,&ptr);
 		if (holding_kspinlock(&AllShares.shareslock))
 			release_kspinlock(&AllShares.shareslock);
 		return 0;
-	}
+	}*/
 }
