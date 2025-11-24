@@ -51,33 +51,28 @@ bool allocSpaceInPageAlloc(int index, uint32 size, bool writeData, uint32 expect
 	{correct = 0; cprintf_colored(TEXT_TESTERR_CLR,"1 Wrong allocation in alloc#%d: unexpected number of pages that are allocated in memory! Expected = [%d, %d], Actual = %d\n", index, expectedNumOfFrames, expectedNumOfFrames+2, actualNumOfFrames);}
 	if ((sys_pf_calculate_allocated_pages() - usedDiskPages) != 0)
 	{ correct = 0; cprintf_colored(TEXT_TESTERR_CLR,"2 in alloc#%d: Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n", index); }
+
 	lastIndices[index] = (size)/sizeof(char) - 1;
 	if (writeData)
 	{
 		//Write in first & last pages
-//		cprintf("1");
 		freeFrames = sys_calculate_free_frames() ;
-//		cprintf("2");
 		byteArr = (char *) ptr_allocations[index];
-//		cprintf("2.5");
 		byteArr[0] = maxByte ;
-//		cprintf("2.6");
 		byteArr[lastIndices[index]] = maxByte ;
-//		cprintf("3");
+
 		//Check allocation in RAM & Page File
 		expectedNumOfFrames = 1; /*table already created in malloc due to marking the allocated pages*/ ;
 		if(size > PAGE_SIZE)
 			expectedNumOfFrames++ ;
-//		cprintf("4");
+
 		actualNumOfFrames = (freeFrames - sys_calculate_free_frames()) ;
-//		cprintf("fuck me");
 		if (!inRange(actualNumOfFrames, expectedNumOfFrames, expectedNumOfFrames + 2 /*Block Alloc: max of 1 page & 1 table*/))
 		{ correct = 0; cprintf_colored(TEXT_TESTERR_CLR,"3 Wrong fault handler in alloc#%d: pages are not loaded successfully into memory/WS. Expected diff in frames at least = %d, actual = %d\n", index, expectedNumOfFrames, actualNumOfFrames);}
 		if ((sys_pf_calculate_allocated_pages() - usedDiskPages) != 0)
 		{ correct = 0; correct = 0; cprintf_colored(TEXT_TESTERR_CLR,"4 in alloc#%d: Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n", index); }
 
 		//Check WS
-//		cprintf("damn");
 		uint32 expectedVAs[2] = { ROUNDDOWN((uint32)(&(byteArr[0])), PAGE_SIZE), ROUNDDOWN((uint32)(&(byteArr[lastIndices[index]])), PAGE_SIZE)} ;
 		if (sys_check_WS_list(expectedVAs, expectedNumOfFrames, 0, 2) != 1)
 		{ correct = 0; cprintf_colored(TEXT_TESTERR_CLR,"5 Wrong malloc in alloc#%d: page is not added to WS\n", index);}
@@ -105,7 +100,9 @@ bool freeSpaceInPageAlloc(int index, bool isDataWritten)
 	//Check allocation in RAM & Page File
 	if ((usedDiskPages - sys_pf_calculate_allocated_pages()) != 0)
 	{ correct = 0; cprintf_colored(TEXT_TESTERR_CLR,"1 Wrong free in alloc#%d: Extra or less pages are removed from PageFile\n", index);}
-	if ((sys_calculate_free_frames() - freeFrames) != expectedNumOfFrames)
+
+	int actualNumOfFrames = (sys_calculate_free_frames() - freeFrames) ;
+	if (!inRange(actualNumOfFrames, expectedNumOfFrames, expectedNumOfFrames + 2 /*max of: 1 page for KERN Block Alloc (WSelement) + 1 page for USER block alloc (private DS) */))
 	{ correct = 0; cprintf_colored(TEXT_TESTERR_CLR,"2 Wrong free in alloc#%d: WS pages in memory and/or page tables are not freed correctly\n", index);}
 
 	if (isDataWritten)
