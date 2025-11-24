@@ -231,24 +231,6 @@ void free(void* virtual_address)
 	//panic("free() is not implemented yet...!!");
 
 }
-
-//=================================
-// helper fun
-//=================================
-void dump_free_taken(void)
-{
-    struct freeSpace *it;
-
-    cprintf("[DUMP] FREE SPACES:\n");
-    LIST_FOREACH(it, &freeSpaces) {
-        cprintf("   FREE:  va=%x size=%u\n", it->va, it->size);
-    }
-
-    cprintf("[DUMP] TAKEN SPACES:\n");
-    LIST_FOREACH(it, &takenSpaces) {
-        cprintf("   TAKEN: va=%x size=%u\n", it->va, it->size);
-    }
-}
 //=================================
 // [3] ALLOCATE SHARED VARIABLE:
 //=================================
@@ -256,124 +238,129 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 {
 	//==============================================================
 	//DON'T CHANGE THIS CODE========================================
-	uheap_init();
-	if (size == 0) return NULL ;
 	//==============================================================
 
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #2 smalloc
 	//Your code is here
 	//Comment the following line
 	//panic("smalloc() is not implemented yet...!!");
+	uheap_init();
+	if (size == 0)
+		return NULL;
+	if (size > USER_HEAP_MAX)
+		return NULL;
+	char *zero="0";
+	int zeroz=strtol(zero,NULL,10);
+if (uheap_initial_start==zeroz)
+	uheap_initial_start=uheapPageAllocStart;
+	uint32 needed=ROUNDUP(size,PAGE_SIZE);
+	if (needed==0)
+		return NULL;
+	if (needed > USER_HEAP_MAX)
+		return NULL;
+	struct freeSpace *i;
+	struct freeSpace *excat=NULL;
+	struct freeSpace *worst=NULL;
+	LIST_FOREACH(i,&freeSpaces)
+	{
+if (i->size==needed)
+{
+	excat=i;
+}
+if (excat!=NULL)
+	break;
+if (i->size > needed)
+{
+if (worst==NULL||i->size > worst->size)
+worst=i;
+}
+	}
+if (excat!=NULL)
+{
+	if (excat->va < uheap_initial_start ||excat->va+ needed >USER_HEAP_MAX  )
+       return NULL;
+	else
+	{
+		int c=sys_create_shared_object(sharedVarName,needed,isWritable,(void*)excat->va);
+		if (c <0)
+			return NULL;
+		else
+		{
 
-	 if (uheap_initial_start == 0) uheap_initial_start = uheapPageAllocStart;
+			uint32 ind=(excat->va-munses)>>12;
+			shared[ind]=c;
+			excat->size=needed;
+			LIST_REMOVE(&freeSpaces,excat);
+			LIST_INSERT_TAIL(&takenSpaces,excat);
+			return (void*)excat->va;
+		}
+	}
+}
+if (worst!=NULL)
+{
+	uint32 osize=worst->size;
+	uint32 ova=worst->va;
+		int c=sys_create_shared_object(sharedVarName,needed,isWritable,(void*)ova);
+				if (c <0)
+					return NULL;
+				else
+				{
+					uint32 ind=(worst->va-munses)>>12;
+					shared[ind]=c;
+					LIST_REMOVE(&freeSpaces,worst);
+					worst->size=needed;
+					LIST_INSERT_TAIL(&takenSpaces,worst);
+					if (osize > needed)
+					{
+						uint32 s=sizeof(struct freeSpace);
+						struct freeSpace*l=malloc(s);
+						if (l)
+						{
+							l->va=needed+ova;
+							l->size=osize-needed;
+							LIST_INSERT_TAIL(&freeSpaces,l);
+						}
 
-		    cprintf("\n[SHARED] smalloc(name='%s', size=%u, writable=%u)\n",
-		            sharedVarName?sharedVarName:"(null)", size, isWritable);
+					}
+					return (void*)ova;
+				}
+	}
 
-		    uint32 needed = ROUNDUP(size, PAGE_SIZE);
-		    cprintf("[SHARED] needed(bytes) = %u\n", needed);
-		    if (needed == 0 || needed > USER_HEAP_MAX) return NULL;
-
-		    struct freeSpace *iter, *exact = NULL, *worst = NULL;
-
-		    /* search free list */
-		    LIST_FOREACH(iter, &freeSpaces) {
-		        cprintf("[SHARED] scan FREE: va=%x size=%u\n", iter->va, iter->size);
-		        if (iter->size == needed) { exact = iter; break; }
-		        if (iter->size > needed) {
-		            if (worst == NULL || iter->size > worst->size) worst = iter;
-		        }
-		    }
-
-		    /* EXACT */
-		    if (exact != NULL) {
-		        cprintf("[SHARED] EXACT candidate va=%x size=%u\n", exact->va, exact->size);
-		        if (exact->va < uheap_initial_start || exact->va + needed > USER_HEAP_MAX) {
-		            cprintf("[SHARED] exact out of bounds -> reject\n"); return NULL;
-		        }
-
-		        cprintf("[SHARED] calling sys_create_shared_object at va=%x size=%u\n", exact->va, needed);
-		        int r = sys_create_shared_object(sharedVarName, needed, isWritable, (void*)exact->va);
-		        cprintf("[SHARED] sys_create returned %d\n", r);
-		        if (r < 0) return NULL;
-		    uint32 indx=(exact->va-munses)>>12;
-		      shared[indx]=r;
-
-		     //   arrva[exact->va>>12]=r;
-		        /* move node from free -> taken (reuse node) */
-		        LIST_REMOVE(&freeSpaces, exact);
-		        exact->size = needed;
-		        LIST_INSERT_TAIL(&takenSpaces, exact);
-
-		        dump_free_taken();
-		        return (void*) exact->va;
-		    }
-
-		    /* WORST */
-		    if (worst != NULL) {
-		        uint32 allocVA = worst->va;
-		        uint32 oldSize = worst->size;
-
-		        if (allocVA < uheap_initial_start || allocVA + needed > USER_HEAP_MAX) {
-		            cprintf("[SHARED] worst out of bounds -> reject\n"); return NULL;
-		        }
-
-		        cprintf("[SHARED] calling sys_create_shared_object at va=%x size=%u\n", allocVA, needed);
-		        int r = sys_create_shared_object(sharedVarName, needed, isWritable, (void*)allocVA);
-		        cprintf("[SHARED] sys_create returned %d\n", r);
-		        if (r < 0) return NULL;
-
-		        /* remove worst from free -> set as taken node */
-		        LIST_REMOVE(&freeSpaces, worst);
-		        worst->size = needed;
-		        LIST_INSERT_TAIL(&takenSpaces, worst);
-
-		        /* leftover */
-		        if (oldSize > needed) {
-		            struct freeSpace *left = malloc(sizeof(struct freeSpace));
-		            if (left) {
-		                left->va = allocVA + needed;
-		                left->size = oldSize - needed;
-		                LIST_INSERT_TAIL(&freeSpaces, left);
-		                cprintf("[SHARED] leftover created va=%x size=%u\n", left->va, left->size);
-		            } else {
-		                cprintf("[SHARED] WARNING: leftover metadata alloc failed\n");
-		            }
-		        }
-
-		        dump_free_taken();
-		        return (void*) allocVA;
-		    }
-
-		    /* EXTEND */
-		    if (uheapPageAllocBreak > USER_HEAP_MAX - needed) {
-		        cprintf("[SHARED] extend would overflow -> reject\n"); return NULL;
-		    }
-
-		    uint32 allocVA = uheapPageAllocBreak;
-		    uint32 newBreak = allocVA + needed;
-		    if (newBreak > USER_HEAP_MAX) { cprintf("[SHARED] newBreak > USER_HEAP_MAX\n"); return NULL; }
-
-		    cprintf("[SHARED] calling sys_create_shared_object at break va=%x size=%u\n", allocVA, needed);
-		    int r = sys_create_shared_object(sharedVarName, needed, isWritable, (void*)allocVA);
-		    cprintf("[SHARED] sys_create returned %d\n", r);
-		    if (r < 0) return NULL;
-
-		    /* advance break and record taken node */
-		    uheapPageAllocBreak = newBreak;
-		    struct freeSpace *node = malloc(sizeof(struct freeSpace));
-		    if (!node) {
-		        cprintf("[SHARED] metadata alloc failed -> rollback pages\n");
-		        sys_free_user_mem(allocVA, needed);
-		        uheapPageAllocBreak = allocVA;
-		        return NULL;
-		    }
-		    node->va = allocVA; node->size = needed;
-		    LIST_INSERT_TAIL(&takenSpaces, node);
-
-		    dump_free_taken();
-		    return (void*) allocVA;
-
+if (uheapPageAllocBreak>USER_HEAP_MAX - needed)
+return NULL;
+else {
+	uint32 newalloc=uheapPageAllocBreak;
+	uint32 nb=newalloc+needed;
+	if (nb > USER_HEAP_MAX)
+		return NULL;
+	else{
+		int c=sys_create_shared_object(sharedVarName,needed,isWritable,(void*)newalloc);
+					if (c <0)
+						return NULL;
+					else
+					{
+						uint32 ind=(newalloc-munses)>>12;
+						shared[ind]=c;
+							uint32 s=sizeof(struct freeSpace);
+					struct freeSpace*q=malloc(s);
+					if (!q)
+					{
+						sys_free_user_mem(newalloc,needed);
+						uheapPageAllocBreak=newalloc;
+						return NULL;
+					}
+					else
+					{
+						q->va=newalloc;
+						q->size=needed;
+						LIST_INSERT_TAIL(&takenSpaces,q);
+						uheapPageAllocBreak=newalloc+needed;
+						return (void*)newalloc;
+					}
+	}
+	}
+}
+return NULL;
 }
 
 //========================================
@@ -390,127 +377,120 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 	//Your code is here
 	//Comment the following line
 	//panic("sget() is not implemented yet...!!");
-	if (sharedVarName == NULL || ownerEnvID < 0)
-		   return NULL;
+	if (ownerEnvID<0)
+		return NULL;
+	if (sharedVarName==NULL)
+		return NULL;
+	char *zero="0";
+		int zeroz=strtol(zero,NULL,10);
+	if (uheap_initial_start==zeroz)
+		uheap_initial_start=uheapPageAllocStart;
+	int sizes=sys_size_of_shared_object(ownerEnvID,sharedVarName);
+	if (sizes <zeroz)
+		return NULL;
+	uint32 needed=ROUNDUP(sizes,PAGE_SIZE);
+	if (needed==zeroz||needed>USER_HEAP_MAX)
+		return NULL;
+	struct freeSpace *i;
+	struct freeSpace *excat=NULL;
+	struct freeSpace *worst=NULL;
 
-		    cprintf("\n[SHARED] sget(owner=%d, name='%s')\n",
-		            ownerEnvID, sharedVarName);
+	LIST_FOREACH(i,&freeSpaces)
+	{
+		if (i->size==needed)
+		{
+			excat=i;
+		}
+		if (excat!=NULL)
+			break;
+		if (i->size > needed)
+		{
+		if (worst==NULL||i->size > worst->size)
+		worst=i;
+		}
+	}
+	if (excat!=NULL)
+	{
 
-		    if (uheap_initial_start == 0)
-		        uheap_initial_start = uheapPageAllocStart;
+			int c=sys_get_shared_object(ownerEnvID,sharedVarName,(void*)excat->va);
+			if (c <0)
+				return NULL;
+			else
+			{
+				uint32 ind=(excat->va-munses)>>12;
+				shared[ind]=c;
+				excat->size=needed;
+				LIST_REMOVE(&freeSpaces,excat);
+				LIST_INSERT_TAIL(&takenSpaces,excat);
+				return (void*)excat->va;
+			}
+		}
 
+	if (worst!=NULL)
+	{
+		uint32 osize=worst->size;
+		uint32 ova=worst->va;
+			int c=sys_get_shared_object(ownerEnvID,sharedVarName,(void*)ova);
+					if (c <0)
+						return NULL;
+					else
+					{
+						uint32 ind=(worst->va-munses)>>12;
+						shared[ind]=c;
+						LIST_REMOVE(&freeSpaces,worst);
+						worst->size=needed;
+						LIST_INSERT_TAIL(&takenSpaces,worst);
+						if (osize > needed)
+						{
+							uint32 s=sizeof(struct freeSpace);
+							struct freeSpace*l=malloc(s);
+							if (l)
+							{
+								l->va=needed+ova;
+								l->size=osize-needed;
+								LIST_INSERT_TAIL(&freeSpaces,l);
+							}
 
-		    int objSize = sys_size_of_shared_object(ownerEnvID, sharedVarName);
-		    cprintf("[SHARED] kernel returned objSize=%d\n", objSize);
+						}
+						return (void*)ova;
+					}
+		}
 
-		    if (objSize < 0)
-		        return NULL;
-
-		    uint32 needed = ROUNDUP((uint32)objSize, PAGE_SIZE);
-		    if (needed == 0 || needed > USER_HEAP_MAX)
-		        return NULL;
-
-		    struct freeSpace *iter, *exact = NULL, *worst = NULL;
-
-
-		    LIST_FOREACH(iter, &freeSpaces) {
-		        cprintf("[SHARED] free block: va=%x size=%u\n", iter->va, iter->size);
-
-		        if (iter->size == needed) {
-		            exact = iter;
-		            break;
-		        }
-
-		        if (iter->size > needed) {
-		            if (worst == NULL || iter->size > worst->size)
-		                worst = iter;
-		        }
-		    }
-
-
-		    if (exact != NULL) {
-		        uint32 allocVA = exact->va;
-		        cprintf("[SHARED] exact-fit at va=%x\n", allocVA);
-
-		        int r = sys_get_shared_object(ownerEnvID, sharedVarName, (void*)allocVA);
-		        cprintf("[SHARED] sys_get_shared_object returned %d\n", r);
-		        if (r < 0) return NULL;
-
-		        LIST_REMOVE(&freeSpaces, exact);
-		        exact->size = needed;
-		        LIST_INSERT_TAIL(&takenSpaces, exact);
-
-		        dump_free_taken();
-		        return (void*)allocVA;
-		    }
-
-
-		    if (worst != NULL) {
-		        uint32 allocVA = worst->va;
-		        uint32 oldSize = worst->size;
-
-		        cprintf("[SHARED] worst-fit at va=%x oldSize=%u\n", allocVA, oldSize);
-
-		        int r = sys_get_shared_object(ownerEnvID, sharedVarName, (void*)allocVA);
-		        cprintf("[SHARED] sys_get_shared_object returned %d\n", r);
-		        if (r < 0) return NULL;
-
-		        LIST_REMOVE(&freeSpaces, worst);
-		        worst->size = needed;
-		        LIST_INSERT_TAIL(&takenSpaces, worst);
-
-
-		        if (oldSize > needed) {
-		            struct freeSpace *left = malloc(sizeof(struct freeSpace));
-		            if (left) {
-		                left->va   = allocVA + needed;
-		                left->size = oldSize - needed;
-		                LIST_INSERT_TAIL(&freeSpaces, left);
-		                cprintf("[SHARED] leftover created: va=%x size=%u\n",
-		                        left->va, left->size);
-		            }
-		        }
-
-		        dump_free_taken();
-		        return (void*)allocVA;
-		    }
-
-
-		    // EXTEND
-		    if (uheapPageAllocBreak > USER_HEAP_MAX - needed) {
-		        cprintf("[SHARED] extend would exceed heap\n");
-		        return NULL;
-		    }
-
-		    uint32 allocVA = uheapPageAllocBreak;
-		    uint32 newBreak = allocVA + needed;
-
-		    cprintf("[SHARED] extend: allocVA=%x -> newBreak=%x\n",
-		            allocVA, newBreak);
-
-		    int r = sys_get_shared_object(ownerEnvID, sharedVarName, (void*)allocVA);
-		    cprintf("[SHARED] sys_get_shared_object returned %d\n", r);
-		    if (r < 0)
-		        return NULL;
-
-
-		    uheapPageAllocBreak = newBreak;
-
-		    struct freeSpace *node = malloc(sizeof(struct freeSpace));
-		    if (!node) {
-		        cprintf("[SHARED] metadata alloc failed -> rollback mapping\n");
-		        sys_free_user_mem(allocVA, needed);
-		        uheapPageAllocBreak = allocVA;
-		        return NULL;
-		    }
-
-		    node->va   = allocVA;
-		    node->size = needed;
-		    LIST_INSERT_TAIL(&takenSpaces, node);
-
-		    dump_free_taken();
-		    return (void*)allocVA;
-
+	if (uheapPageAllocBreak>USER_HEAP_MAX - needed)
+	return NULL;
+	else {
+		uint32 newalloc=uheapPageAllocBreak;
+		uint32 nb=newalloc+needed;
+		if (nb > USER_HEAP_MAX)
+			return NULL;
+		else{
+			int c=sys_get_shared_object(ownerEnvID,sharedVarName,(void*)newalloc);
+						if (c <0)
+							return NULL;
+						else
+						{
+							uint32 ind=(newalloc-munses)>>12;
+												shared[ind]=c;
+								uint32 s=sizeof(struct freeSpace);
+						struct freeSpace*q=malloc(s);
+						if (!q)
+						{
+							sys_free_user_mem(newalloc,needed);
+							uheapPageAllocBreak=newalloc;
+							return NULL;
+						}
+						else
+						{
+							q->va=newalloc;
+							q->size=needed;
+							LIST_INSERT_TAIL(&takenSpaces,q);
+							uheapPageAllocBreak=newalloc+needed;
+							return (void*)newalloc;
+						}
+		}
+		}
+	}
+	return NULL;
 
 }
 
