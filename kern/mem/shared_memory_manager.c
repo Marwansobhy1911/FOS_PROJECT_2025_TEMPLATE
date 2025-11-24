@@ -300,7 +300,7 @@ int delete_shared_object(int32 sharedObjectID, void *startVA)
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - delete_shared_object
 	//Your code is here
 	//Comment the following line
-	panic("delete_shared_object() is not implemented yet...!!");
+	//panic("delete_shared_object() is not implemented yet...!!");
 
 	struct Env* myenv = get_cpu_proc(); //The calling environment
 
@@ -317,5 +317,66 @@ int delete_shared_object(int32 sharedObjectID, void *startVA)
 	//	4) Update references
 	//	5) If this is the last share, delete the share object (use free_share())
 	//	6) Flush the cache "tlbflush()"
+	struct Share*shared;
+	int found=-1;
+	if (!holding_kspinlock(&AllShares.shareslock))
+		acquire_kspinlock(&AllShares.shareslock);
+	LIST_FOREACH(shared,&AllShares.shares_list)
+	{
+		if (shared->ID==sharedObjectID)
+		{
+			found=found*-1;
+		break;
+		}
+	}
+		if (holding_kspinlock(&AllShares.shareslock))
+			release_kspinlock(&AllShares.shareslock);
+	if (found==-1||shared==NULL)
+	{
+		return E_NO_SHARE;
+	}
+	else
+	{
+	int neg=-1;
+	int zero=0;
+	int i=0;
+	int plus=1;
+	uint32*ptr;
+	uint32 frames=ROUNDUP(shared->size,PAGE_SIZE)/PAGE_SIZE;
+	uint32 va=ROUNDDOWN((uint32)startVA,PAGE_SIZE);
+	while(i<frames)
+		{
+get_page_table(myenv->env_page_directory,va,&ptr);
+		unmap_frame(myenv->env_page_directory,va);
+		uint32* check=ptr;
+		uint32 stop=PAGE_SIZE/4;
+			bool f=1;
+		for (int j=zero;j<stop;++j)
+		{
+			if (check[j]&PERM_PRESENT)
+			{
+				f=0;
+			}
+			if (f==0)
+				break;
+		}
 
+		if (f)
+		{
+			pd_clear_page_dir_entry(myenv->env_page_directory,va);
+			kfree(ptr);
+		}
+		va=va+PAGE_SIZE;
+		i=i+plus;
+		}
+		if (!holding_kspinlock(&AllShares.shareslock))
+			acquire_kspinlock(&AllShares.shareslock);
+		shared->references=shared->references+neg;
+		if (shared->references==zero)
+			free_share(shared);
+		    tlbflush();
+		if (holding_kspinlock(&AllShares.shareslock))
+			release_kspinlock(&AllShares.shareslock);
+		return 0;
+	}
 }

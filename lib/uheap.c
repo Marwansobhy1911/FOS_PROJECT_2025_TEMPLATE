@@ -1,9 +1,7 @@
 #include <inc/lib.h>
 
 
-
-
-
+uint32 arrva[1<<20];
 
 //==================================================================================//
 //============================== GIVEN FUNCTIONS ===================================//
@@ -296,7 +294,7 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 		        int r = sys_create_shared_object(sharedVarName, needed, isWritable, (void*)exact->va);
 		        cprintf("[SHARED] sys_create returned %d\n", r);
 		        if (r < 0) return NULL;
-
+		        arrva[exact->va>>12]=r;
 		        /* move node from free -> taken (reuse node) */
 		        LIST_REMOVE(&freeSpaces, exact);
 		        exact->size = needed;
@@ -473,6 +471,7 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 		    }
 
 
+		    // EXTEND
 		    if (uheapPageAllocBreak > USER_HEAP_MAX - needed) {
 		        cprintf("[SHARED] extend would exceed heap\n");
 		        return NULL;
@@ -486,20 +485,26 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 
 		    int r = sys_get_shared_object(ownerEnvID, sharedVarName, (void*)allocVA);
 		    cprintf("[SHARED] sys_get_shared_object returned %d\n", r);
-		    if (r < 0) return NULL;
+		    if (r < 0)
+		        return NULL;
+
 
 		    uheapPageAllocBreak = newBreak;
 
 		    struct freeSpace *node = malloc(sizeof(struct freeSpace));
-		    if (!node) return NULL;
+		    if (!node) {
+		        cprintf("[SHARED] metadata alloc failed -> rollback mapping\n");
+		        sys_free_user_mem(allocVA, needed);
+		        uheapPageAllocBreak = allocVA;
+		        return NULL;
+		    }
 
-		    node->va = allocVA;
+		    node->va   = allocVA;
 		    node->size = needed;
 		    LIST_INSERT_TAIL(&takenSpaces, node);
 
 		    dump_free_taken();
 		    return (void*)allocVA;
-		return NULL;
 
 
 }
@@ -550,7 +555,17 @@ void sfree(void* virtual_address)
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - sfree
 	//Your code is here
 	//Comment the following line
-	panic("sfree() is not implemented yet...!!");
+	//panic("sfree() is not implemented yet...!!");
+	if (virtual_address==NULL)
+		return;
+	if (arrva[(uint32)virtual_address>>12]==-1)
+		panic("NO shared avl");
+	uint32 myva=ROUNDUP((uint32)virtual_address,PAGE_SIZE);
+	uint32 shift=myva>>12;
+uint32 id=arrva[shift];
+arrva[shift]=-1;
+free((void*)myva);
+sys_delete_shared_object(id,(void*)myva);
 
 	//	1) you should find the ID of the shared variable at the given address
 	//	2) you need to call sys_freeSharedObject()
