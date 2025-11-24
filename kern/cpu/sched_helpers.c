@@ -695,6 +695,12 @@ void env_set_priority(int envID, int priority)
 	//Comment the following line
 	//panic("env_set_priority() is not implemented yet...!!");
 
+	// check the priority
+	if(priority < 0 || priority > ENV_UNKNOWN){
+		cprintf("The priority %d is INVALID...", priority);
+		return;
+	}
+
 	/*Check the process on CPU or in one of 3 queues(new, exit, ready)*/
 	struct Env* new_env = NULL;
 

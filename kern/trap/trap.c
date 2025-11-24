@@ -15,6 +15,7 @@
 #include <kern/cpu/picirq.h>
 #include <kern/disk/pagefile_manager.h>
 #include <kern/mem/memory_manager.h>
+#include <kern/cpu/sched_helpers.h>
 
 
 /*2024: removed. we use lidt() instead*/

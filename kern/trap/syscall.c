@@ -18,6 +18,12 @@
 #include <kern/mem/shared_memory_manager.h>
 #include <kern/tests/utilities.h>
 #include <kern/tests/test_working_set.h>
+#include <kern/cpu/sched_helpers.h>
+////#include <lib/syscall.c>
+//void sys_env_set_priority(int32 envID, int priority);
+//void env_set_priority(int32 envID, int priority);
+
+
 
 extern uint8 bypassInstrLength ;
 //struct Env* cur_env ;
@@ -542,7 +548,7 @@ uint32 syscall(uint32 syscallno, uint32 a1, uint32 a2, uint32 a3, uint32 a4, uin
 	//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #1 System Calls - Add suitable code here
 	//Your code is here
 	case SYS_env_set_priority:
-		env_set_priority(a1, (int) a2);
+		//sys_env_set_priority((int32)a1, (int) a2);
 		return 0;
 		break;
 	//=============================================
