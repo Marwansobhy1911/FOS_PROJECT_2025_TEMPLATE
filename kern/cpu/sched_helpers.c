@@ -693,12 +693,62 @@ void env_set_priority(int envID, int priority)
 	//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #1 env_set_priority
 	//Your code is here
 	//Comment the following line
-	panic("env_set_priority() is not implemented yet...!!");
+	//panic("env_set_priority() is not implemented yet...!!");
+
+	/*Check the process on CPU or in one of 3 queues(new, exit, ready)*/
+	struct Env* new_env = NULL;
+
+	acquire_kspinlock(&(ProcessQueues.qlock));
+
+	// 1) check CPU process
+	struct Env* curr = get_cpu_proc();
+	if(curr && curr->env_id == envID){
+		new_env = curr;
+	}
+
+	// 2) check new queue
+	if (new_env == NULL){
+		new_env = find_env_in_queue(&(ProcessQueues.env_new_queue), envID);
+	}
+
+	// 3) check exit queue
+	if(new_env == NULL){
+		new_env = find_env_in_queue(&(ProcessQueues.env_exit_queue), envID);
+	}
+
+	// 4) check ready queue
+	if(new_env == NULL){
+		for(int i = 0; i < num_of_ready_queues; ++i){
+			new_env = find_env_in_queue(&(ProcessQueues.env_ready_queues[i]), envID);
+			if(new_env != NULL){
+				break;
+			}
+		}
+	}
+
+	// check if the process not found in any of the above
+	if(new_env == NULL){
+		cprintf("env_set_priority: Process with ID %d not found\n", envID);
+		return;
+	}
+
+	// set priority
+	if(new_env->env_status == ENV_READY){
+		sched_remove_ready(new_env);
+		new_env->priority = priority;
+		sched_insert_ready(new_env);
+	} else {
+		new_env->priority = priority;
+	}
+
+	release_kspinlock(&(ProcessQueues.qlock));
+
 }
 void sched_set_starv_thresh(uint32 starvThresh)
 {
 	//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #1 sched_set_starv_thresh
 	//Your code is here
 	//Comment the following line
-	panic("sched_set_starv_thresh() is not implemented yet...!!");
+	//panic("sched_set_starv_thresh() is not implemented yet...!!");
+	starvation_threshold = starvThresh;
 }

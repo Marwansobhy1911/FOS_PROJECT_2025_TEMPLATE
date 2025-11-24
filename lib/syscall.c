@@ -2,6 +2,7 @@
 
 #include <inc/syscall.h>
 #include <inc/lib.h>
+//#include <kern/cpu/sched_helpers.h>
 
 static inline uint32
 syscall(int num, uint32 a1, uint32 a2, uint32 a3, uint32 a4, uint32 a5)
@@ -290,7 +291,16 @@ void sys_env_set_priority(int32 envID, int priority)
 	//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #1 System Calls - Add suitable code here
 	//Your code is here
 	//Comment the following line
-	panic("sys_env_set_priority() is not implemented yet...!!");
+	//panic("sys_env_set_priority() is not implemented yet...!!");
+
+	// check the priority
+	if(priority < 0 || priority > ENV_UNKNOWN){
+		cprintf("The priority %d is INVALID...", priority);
+		return;
+	}
+
+	env_set_priority(envID, priority);
+	return;
 }
 //=============================================
 

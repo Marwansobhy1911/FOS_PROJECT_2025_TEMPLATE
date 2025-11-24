@@ -67,6 +67,8 @@ void sched_init_RR(uint8 quantum);
 void sched_init_MLFQ(uint8 numOfLevels, uint8 *quantumOfEachLevel);
 void sched_init_BSD(uint8 numOfLevels, uint8 quantum);
 void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh);
+void sched_set_starv_thresh(uint32 starvThresh);
+
 
 uint32 isSchedMethodRR();
 uint32 isSchedMethodMLFQ();
@@ -78,6 +80,8 @@ struct Env* fos_scheduler_MLFQ();
 struct Env* fos_scheduler_BSD();
 struct Env* fos_scheduler_PRIRR();
 
+
+
 //2012
 // This function does not return.
 void fos_scheduler(void) __attribute__((noreturn));
@@ -86,4 +90,5 @@ void sched_init();
 void clock_interrupt_handler(struct Trapframe* tf);
 void update_WS_time_stamps();
 
+uint32 starvation_threshold;
 #endif	// !FOS_KERN_SCHED_H

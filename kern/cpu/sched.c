@@ -225,8 +225,36 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 		//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #2 sched_init_PRIRR
 		//Your code is here
 		//Comment the following line
-		panic("sched_init_PRIRR() is not implemented yet...!!");
+		//panic("sched_init_PRIRR() is not implemented yet...!!");
+		num_of_ready_queues = numOfPriorities;
 
+#if USE_KHEAP
+		ProcessQueues.env_ready_queues = kmalloc(sizeof(struct Env_Queue) * numOfPriorities);
+		//(struct Env_Queue*) kmalloc(numOfPriorities * sizeof(struct Env_Queue));
+		if(ProcessQueues.env_ready_queues == NULL){
+			panic("Kmalloc cannot allocate space for ready queues");
+		}
+
+		quantums = (uint8 *)kmalloc(numOfPriorities * sizeof(uint8));
+		if(quantums == NULL){
+			kfree(ProcessQueues.env_ready_queues);
+			panic("Kmalloc cannot allocate space for quantoms...");
+		}
+#endif
+		// Init queues
+		for(uint8 i = 0; i < numOfPriorities; ++i){
+			init_queue(&(ProcessQueues.env_ready_queues[i]));
+		}
+
+		// set quantums
+		for(uint8 i = 0; i < numOfPriorities; ++i){
+			quantums[i] = quantum;
+		}
+
+
+		kclock_set_quantum(quantum);
+
+		starvation_threshold = starvThresh;
 
 
 	}
