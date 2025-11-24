@@ -1,12 +1,14 @@
 #include <inc/lib.h>
 
 
-uint32 arrva[1<<20];
+
 
 //==================================================================================//
 //============================== GIVEN FUNCTIONS ===================================//
 //==================================================================================//
-
+#define numofheap 122879
+#define munses 0x82001000
+static uint32 shared[numofheap];
 //==============================================
 // [1] INITIALIZE USER HEAP:
 //==============================================
@@ -294,7 +296,10 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 		        int r = sys_create_shared_object(sharedVarName, needed, isWritable, (void*)exact->va);
 		        cprintf("[SHARED] sys_create returned %d\n", r);
 		        if (r < 0) return NULL;
-		        arrva[exact->va>>12]=r;
+		    uint32 indx=(exact->va-munses)>>12;
+		      shared[indx]=r;
+
+		     //   arrva[exact->va>>12]=r;
 		        /* move node from free -> taken (reuse node) */
 		        LIST_REMOVE(&freeSpaces, exact);
 		        exact->size = needed;
@@ -555,20 +560,22 @@ void sfree(void* virtual_address)
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - sfree
 	//Your code is here
 	//Comment the following line
-	//panic("sfree() is not implemented yet...!!");
-	if (virtual_address==NULL)
-		return;
-	if (arrva[(uint32)virtual_address>>12]==-1)
-		panic("NO shared avl");
-	uint32 myva=ROUNDUP((uint32)virtual_address,PAGE_SIZE);
-	uint32 shift=myva>>12;
-uint32 id=arrva[shift];
-arrva[shift]=-1;
-free((void*)myva);
-sys_delete_shared_object(id,(void*)myva);
+	panic("sfree() is not implemented yet...!!");
 
 	//	1) you should find the ID of the shared variable at the given address
 	//	2) you need to call sys_freeSharedObject()
+
+	if (virtual_address==NULL)
+		return;
+	if ((uint32)virtual_address < munses || (uint32)virtual_address>= USER_HEAP_MAX)
+		panic("NOT shared");
+	if ((uint32)virtual_address%PAGE_SIZE!=0)
+		panic("VA not start");
+	uint32 index=((uint32)virtual_address-munses)>>12;
+	int id=shared[index];
+	if (id==0) panic("NO shared");
+	shared[index]=0;
+	sys_delete_shared_object(id,virtual_address);
 }
 
 
