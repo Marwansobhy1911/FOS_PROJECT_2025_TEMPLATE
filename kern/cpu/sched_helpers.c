@@ -696,47 +696,57 @@ void env_set_priority(int envID, int priority)
 	//panic("env_set_priority() is not implemented yet...!!");
 
 	// check the priority
-	if(priority < 0 || priority > ENV_UNKNOWN){
+	if(priority < 0 || priority > num_of_ready_queues){
 		cprintf("The priority %d is INVALID...", priority);
 		return;
 	}
 
 	/*Check the process on CPU or in one of 3 queues(new, exit, ready)*/
-	struct Env* new_env = NULL;
 
-	acquire_kspinlock(&(ProcessQueues.qlock));
+//	struct Env* new_env = NULL;
+//	//envid2env
+//
+//	// 1) check CPU process
+//	struct Env* curr = get_cpu_proc();
+//	if(curr && curr->env_id == envID){
+//		new_env = curr;
+//	}
+//
+//	// 2) check new queue
+//	if (new_env == NULL){
+//		new_env = find_env_in_queue(&(ProcessQueues.env_new_queue), envID);
+//	}
+//
+//	// 3) check exit queue
+//	if(new_env == NULL){
+//		new_env = find_env_in_queue(&(ProcessQueues.env_exit_queue), envID);
+//	}
+//
+//	// 4) check ready queue
+//	if(new_env == NULL){
+//		for(int i = 0; i < num_of_ready_queues; ++i){
+//			new_env = find_env_in_queue(&(ProcessQueues.env_ready_queues[i]), envID);
+//			if(new_env != NULL){
+//				break;
+//			}
+//		}
+//	}
+//
+//	// check if the process not found in any of the above
+//	if(new_env == NULL){
+//		release_kspinlock(&(ProcessQueues.qlock));
+//		cprintf("env_set_priority: Process with ID %d not found\n", envID);
+//		return;
+//	}
 
-	// 1) check CPU process
-	struct Env* curr = get_cpu_proc();
-	if(curr && curr->env_id == envID){
-		new_env = curr;
-	}
-
-	// 2) check new queue
-	if (new_env == NULL){
-		new_env = find_env_in_queue(&(ProcessQueues.env_new_queue), envID);
-	}
-
-	// 3) check exit queue
-	if(new_env == NULL){
-		new_env = find_env_in_queue(&(ProcessQueues.env_exit_queue), envID);
-	}
-
-	// 4) check ready queue
-	if(new_env == NULL){
-		for(int i = 0; i < num_of_ready_queues; ++i){
-			new_env = find_env_in_queue(&(ProcessQueues.env_ready_queues[i]), envID);
-			if(new_env != NULL){
-				break;
-			}
-		}
-	}
-
-	// check if the process not found in any of the above
-	if(new_env == NULL){
-		cprintf("env_set_priority: Process with ID %d not found\n", envID);
+	struct Env* new_env;
+	int r = envid2env(envID, &new_env, 0);
+	if(r < 0){
+		cprintf("The process with ID %d not fount...\n", envID);
 		return;
 	}
+
+	acquire_kspinlock(&(ProcessQueues.qlock));
 
 	// set priority
 	if(new_env->env_status == ENV_READY){
