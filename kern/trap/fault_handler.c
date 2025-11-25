@@ -119,8 +119,8 @@ uint32 getModifiedBufferLength() {
 //==================
 void fault_handler_init() {
 	//setPageReplacmentAlgorithmLRU(PG_REP_LRU_TIME_APPROX);
-	setPageReplacmentAlgorithmOPTIMAL();
-	//setPageReplacmentAlgorithmCLOCK();
+	//setPageReplacmentAlgorithmOPTIMAL();
+	setPageReplacmentAlgorithmCLOCK();
 	//setPageReplacmentAlgorithmModifiedCLOCK();
 	enableBuffering(0);
 	enableModifiedBuffer(0);
@@ -317,7 +317,7 @@ void table_fault_handler(struct Env * curenv, uint32 fault_va) {
  *
  * 	IMPORTANT: This function SHOULD NOT change any of the given lists
  */
-struct WS_List * tmp_WS;
+
 void delete_WS_and_Ref(struct WS_List *tempWS, struct PageRef_List *tempRef)
 {
 	struct WorkingSetElement *del_ws;
@@ -326,6 +326,7 @@ void delete_WS_and_Ref(struct WS_List *tempWS, struct PageRef_List *tempRef)
 		LIST_REMOVE(tempWS, del_ws);
 		kfree((void*) del_ws);
 	}
+
 	struct PageRefElement *del_ref;
 	while (!LIST_EMPTY(tempRef)) {
 		del_ref = LIST_FIRST(tempRef);
@@ -350,6 +351,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	struct WorkingSetElement *origWS;
 	LIST_FOREACH(origWS, initWorkingSet)//
 	{
+
 		struct WorkingSetElement *shadow = (struct WorkingSetElement*) kmalloc(sizeof(struct WorkingSetElement));
 		shadow->virtual_address = origWS->virtual_address;
 		shadow->sweeps_counter = 0;
@@ -416,7 +418,6 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 			}
 			calc_farthest=_elem;
 		}
-
 		LIST_FOREACH(loop_WS,&(temp_WS)){
 			if(loop_WS->virtual_address==farthestIndex){
 				loop_WS->virtual_address =loop_ref->virtual_address;
@@ -430,13 +431,6 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 		}
 	}
 	delete_WS_and_Ref(&temp_WS,&temp_ref);
-	// accpet test 1 && reset OPTIMAL number of page faults
-	/*struct PageRefElement *del_ref;
-	while (!LIST_EMPTY(pageReferences)) {
-		del_ref = LIST_FIRST(pageReferences);
-		LIST_REMOVE(pageReferences, del_ref);
-		kfree((void*) del_ref);
-	}*/
 	return numOfFault;
 	//Comment the following line
 	panic("get_optimal_num_faults() is not implemented yet...!!");
@@ -449,9 +443,9 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 		//Your code is here
 		/* *
 		 * 4 cases
-		 * # 	!isExist & !maxSize -> go to 11
+		 * # 	!isExist & !maxSize -> add to ws
 		 * #	isExist & !maxSize -> skip
-		 * #	!isExist & maxSize -> go to 22
+		 * #	!isExist & maxSize -> clear & add to ws
 		 * #	isExist & maxSize  -> skip
 		 * */
 		//1
@@ -463,26 +457,26 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 		    }
 		}
 		fault_va = ROUNDDOWN(fault_va, PAGE_SIZE);
-		uint32 perm = PERM_PRESENT | PERM_WRITEABLE|PERM_USER;
+		uint32 perm =  PERM_WRITEABLE|PERM_USER|PERM_USED;
 		//2
 		uint32 *ptr = NULL;
+
 		struct FrameInfo * frame = get_frame_info(faulted_env->env_page_directory,fault_va,&ptr);
 		if (frame == NULL) {
 			if (allocate_frame(&frame) != 0)
 				panic("no frame AValiable");
-			if (map_frame(faulted_env->env_page_directory, frame, fault_va,
-					perm) != 0)
+			if (map_frame(faulted_env->env_page_directory, frame, fault_va,perm) != 0)
 				panic("map not complete");
 			int r = pf_read_env_page(faulted_env, (void*) fault_va);
-			if (r == E_PAGE_NOT_EXIST_IN_PF) {
+			/*if (r == E_PAGE_NOT_EXIST_IN_PF) {
 				if (!((fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX)
 						|| (fault_va >= USTACKBOTTOM && fault_va < USTACKTOP))) {
+					free_frame(frame);
 					unmap_frame(faulted_env->env_page_directory, fault_va);
 					env_exit();
 				}
-			}
+			}*/
 		} else {
-			//inline void pt_set_page_permissions(uint32* dir, uint32 vir_a, uint32 permissions_to_set, uint32 permissions_to_clear)
 			pt_set_page_permissions(faulted_env->env_page_directory, fault_va,PERM_PRESENT, 0);		// to set present =1
 		}
 		//3
@@ -499,27 +493,22 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 		if (isExist != 1) {
 			if (curSize == faulted_env->page_WS_max_size) {
 				myElem = LIST_FIRST(&(faulted_env->temp_WS_list));
-
 				while (myElem != NULL) {
 					struct WorkingSetElement *nextElem = LIST_NEXT(myElem);
 					pt_set_page_permissions(faulted_env->env_page_directory,myElem->virtual_address, 0, PERM_PRESENT); // to clear present
-					kfree((void*)myElem);
 					LIST_REMOVE(&faulted_env->temp_WS_list, myElem);
+					kfree((void*)myElem);
 					myElem = nextElem;
 				}
-
-			} else{}
+			}
 			//4
 			myElem = env_page_ws_list_create_element(faulted_env,fault_va);
 			LIST_INSERT_TAIL(&faulted_env->temp_WS_list, myElem);
-		} else {
-			//skip
 		}
 		//5
 		struct PageRefElement * curRef = (struct PageRefElement *) kmalloc(sizeof(struct PageRefElement));
 		curRef->virtual_address = fault_va;
 		LIST_INSERT_TAIL(&faulted_env->referenceStreamList, curRef);
-		//tmp_WS = &faulted_env->temp_WS_list;
 		/**
 		 *
 		 *end
@@ -547,8 +536,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			if (page_env == E_PAGE_NOT_EXIST_IN_PF) {
 				// Check if it's stack or heap
 				if (!((new_fault_va >= USTACKBOTTOM && new_fault_va < USTACKTOP)
-						|| (new_fault_va >= USER_HEAP_START
-								&& new_fault_va < USER_HEAP_MAX))) {
+						|| (new_fault_va >= USER_HEAP_START && new_fault_va < USER_HEAP_MAX))) {
 					env_exit();
 				}
 			}
@@ -571,6 +559,12 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			if (isPageReplacmentAlgorithmCLOCK()) {
 				//TODO: [PROJECT'25.IM#1] FAULT HANDLER II - #3 Clock Replacement
 				//Your code is here
+				if(!faulted_env)
+					panic("env not defined\n");
+				if(fault_va==0)
+					panic("va is nulll\n");
+
+				//if is exist in ws
 				LIST_FOREACH(victimWSElement,&faulted_env->page_WS_list){
 					if(victimWSElement->virtual_address==fault_va){
 						pt_set_page_permissions(faulted_env->env_page_directory,victimWSElement->virtual_address, PERM_USED, 0);
@@ -581,37 +575,44 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 				if (victimWSElement == NULL) {
 					victimWSElement = LIST_FIRST(&faulted_env->page_WS_list);
 				}
+
 				while(1){
-					uint32 Searching_va =victimWSElement->virtual_address;
-					uint32 perm =pt_get_page_permissions(faulted_env->env_page_directory,Searching_va);
-					if(perm & PERM_USED){ // second chance
-						pt_set_page_permissions(faulted_env->env_page_directory,Searching_va, 0,PERM_USED);
-						victimWSElement = victimWSElement->prev_next_info.le_next;
-						if(victimWSElement ==NULL) victimWSElement = LIST_FIRST(&faulted_env->page_WS_list);
+					uint32 vic_va714 =victimWSElement->virtual_address;
+					uint32 perm =pt_get_page_permissions(faulted_env->env_page_directory,vic_va714);
+					uint32 not_perm =~perm;
+					if(((~not_perm) & PERM_USED) == PERM_USED){ // second chance
+						pt_set_page_permissions(faulted_env->env_page_directory,vic_va714, 0,PERM_USED);
+						victimWSElement = LIST_NEXT(victimWSElement);
+						if(!victimWSElement) victimWSElement = LIST_FIRST(&faulted_env->page_WS_list);
 						continue;
 					}
+
 					uint32 *ptr=NULL;
-					struct FrameInfo * vFrame= get_frame_info(faulted_env->env_page_directory,Searching_va,&ptr);
-					if(perm & PERM_MODIFIED){
-						pf_update_env_page(faulted_env,Searching_va,vFrame);
+					struct FrameInfo * vFrame= get_frame_info(faulted_env->env_page_directory,vic_va714,&ptr);
+					uint32 not_not_perm = ~ not_perm;
+					if((not_not_perm & PERM_MODIFIED) ==PERM_MODIFIED){
+						pf_update_env_page(faulted_env,vic_va714,vFrame);
 					}
-					unmap_frame(faulted_env->env_page_directory,Searching_va);
+					unmap_frame(faulted_env->env_page_directory,vic_va714);
 					if(allocate_frame(&vFrame)== E_NO_MEM)
+						panic("\nno frame allocated\n");
+					int ret =map_frame(faulted_env->env_page_directory,vFrame,fault_va,PERM_WRITEABLE|PERM_USED|PERM_USER|PERM_PRESENT);
+					if(ret!=0) {
+						free_frame(vFrame);
 						panic("\nno frame mapped\n");
-					map_frame(faulted_env->env_page_directory,vFrame,fault_va,PERM_WRITEABLE|PERM_USED|PERM_USER|PERM_PRESENT);
+					}
 					int r = pf_read_env_page(faulted_env, (void*) fault_va);
 					if (r == E_PAGE_NOT_EXIST_IN_PF) {
 						if (!((fault_va >= USER_HEAP_START&& fault_va < USER_HEAP_MAX)
 								|| (fault_va >= USTACKBOTTOM&& fault_va < USTACKTOP))) {
-							unmap_frame(faulted_env->env_page_directory,
-									fault_va);
+							unmap_frame(faulted_env->env_page_directory,fault_va);
 							env_exit();
 						}
 					}
 					victimWSElement->virtual_address =fault_va;
 					victimWSElement->sweeps_counter=0;
 					faulted_env->page_last_WS_element =LIST_NEXT(victimWSElement);
-					if(faulted_env->page_last_WS_element==NULL)
+					if(!faulted_env->page_last_WS_element)
 						faulted_env->page_last_WS_element=LIST_FIRST(&faulted_env->page_WS_list);
 					break;
 				}
