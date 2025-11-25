@@ -228,7 +228,6 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 		//panic("sched_init_PRIRR() is not implemented yet...!!");
 		num_of_ready_queues = numOfPriorities;
 
-#if USE_KHEAP
 		ProcessQueues.env_ready_queues = kmalloc(sizeof(struct Env_Queue) * numOfPriorities);
 		//(struct Env_Queue*) kmalloc(numOfPriorities * sizeof(struct Env_Queue));
 		if(ProcessQueues.env_ready_queues == NULL){
@@ -240,7 +239,6 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 			kfree(ProcessQueues.env_ready_queues);
 			panic("Kmalloc cannot allocate space for quantoms...");
 		}
-#endif
 		// Init queues
 		for(uint8 i = 0; i < numOfPriorities; ++i){
 			init_queue(&(ProcessQueues.env_ready_queues[i]));
@@ -341,7 +339,26 @@ struct Env* fos_scheduler_PRIRR()
 	//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #3 fos_scheduler_PRIRR
 	//Your code is here
 	//Comment the following line
-	panic("fos_scheduler_PRIRR() is not implemented yet...!!");
+	//panic("fos_scheduler_PRIRR() is not implemented yet...!!");
+
+	// 1) check current process on CPU
+	struct Env* curr_proc = get_cpu_proc();
+	if(curr_proc != NULL){
+		sched_insert_ready(curr_proc);
+	}
+
+	// 2) check all ready queues according to priority
+	struct Env* nextProc = NULL;
+
+	for(int i = 0; i < num_of_ready_queues; ++i){
+		if(queue_size(&(ProcessQueues.env_ready_queues[i])) > 0){
+			nextProc = dequeue(&(ProcessQueues.env_ready_queues[i]));
+			kclock_set_quantum(quantums[i]);
+			break;
+		}
+	}
+
+	return nextProc;
 }
 
 //========================================
@@ -355,9 +372,42 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #4 clock_interrupt_handler
 		//Your code is here
 		//Comment the following line
-		panic("clock_interrupt_handler() is not implemented yet...!!");
+		//panic("clock_interrupt_handler() is not implemented yet...!!");
+		acquire_kspinlock(&(ProcessQueues.qlock)); // Don't forget the lock!
 
+		for (int priority = 0; priority < num_of_ready_queues; priority++)
+		{
+			struct Env_Queue* ready_queue = &(ProcessQueues.env_ready_queues[priority]);
+			struct Env* process = LIST_FIRST(ready_queue);
 
+			// Inside your loop...
+			while (process != NULL)
+			{
+			    struct Env* next_process = LIST_NEXT(process);
+
+			    // Calculate how long it has been waiting
+			    // (Current Time - Arrival Time)
+			    uint32 waiting_duration = ticks - process->nClocks;
+
+			    if (waiting_duration >= starvation_threshold)
+			    {
+			        sched_remove_ready(process);
+
+			        if (process->priority > 0) // Assuming 0 is highest priority
+			        {
+			            process->priority--;
+			        }
+
+			        // Important: Reset the timestamp to NOW, because it's re-entering the queue
+			        process->nClocks = ticks;
+
+			        sched_insert_ready(process);
+			    }
+
+			    process = next_process;
+			}
+		}
+		release_kspinlock(&(ProcessQueues.qlock));
 
 	}
 

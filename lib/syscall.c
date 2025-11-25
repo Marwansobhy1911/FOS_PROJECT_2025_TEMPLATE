@@ -291,9 +291,7 @@ void sys_env_set_priority(int32 envID, int priority)
 	//Your code is here
 	//Comment the following line
 	//panic("sys_env_set_priority() is not implemented yet...!!");
-	// check the priority
-
-	//env_set_priority(envID, priority);
+	syscall(SYS_env_set_priority, envID, priority, 0, 0, 0);
 	return;
 }
 //=============================================
