@@ -317,7 +317,6 @@ void table_fault_handler(struct Env * curenv, uint32 fault_va) {
  *
  * 	IMPORTANT: This function SHOULD NOT change any of the given lists
  */
-
 void delete_WS_and_Ref(struct WS_List *tempWS, struct PageRef_List *tempRef)
 {
 	struct WorkingSetElement *del_ws;
@@ -326,7 +325,6 @@ void delete_WS_and_Ref(struct WS_List *tempWS, struct PageRef_List *tempRef)
 		LIST_REMOVE(tempWS, del_ws);
 		kfree((void*) del_ws);
 	}
-
 	struct PageRefElement *del_ref;
 	while (!LIST_EMPTY(tempRef)) {
 		del_ref = LIST_FIRST(tempRef);
@@ -338,15 +336,15 @@ struct VictimData{
 	uint32 va;
 	int FAppearance;
 };
-int victim[1<<20];
+int victim[1 << 20];
 int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 		struct PageRef_List *pageReferences) {
 	//TODO: [PROJECT'25.IM#1] FAULT HANDLER II - #2 get_optimal_num_faults
 	//Your code is here
 	//panic("get_optimal_num_faults() is not implemented yet...!!");
-	struct WS_List temp_WS;
+	struct WS_List temp_WSS;
 	struct PageRef_List temp_ref;
-	LIST_INIT(&temp_WS);
+	LIST_INIT(&temp_WSS);
 	LIST_INIT(&temp_ref);
 	struct WorkingSetElement *origWS;
 	LIST_FOREACH(origWS, initWorkingSet)//
@@ -355,7 +353,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 		struct WorkingSetElement *shadow = (struct WorkingSetElement*) kmalloc(sizeof(struct WorkingSetElement));
 		shadow->virtual_address = origWS->virtual_address;
 		shadow->sweeps_counter = 0;
-		LIST_INSERT_TAIL(&temp_WS, shadow);
+		LIST_INSERT_TAIL(&temp_WSS, shadow);
 	}
 	struct PageRefElement *origRef;
 	LIST_FOREACH(origRef, pageReferences)
@@ -366,33 +364,26 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	}
 
 	int numOfFault=0;
-	struct PageRefElement * checker= LIST_FIRST(&(temp_ref));
-	int init_size=LIST_SIZE(&(temp_WS));
 	int wwe = LIST_SIZE(initWorkingSet);
 
-	if(init_size <maxWSSize){
-		numOfFault += maxWSSize -init_size;
-		for (int i = 0; i < numOfFault; ++i) {
-			struct PageRefElement * nxt = LIST_NEXT((checker));
-			struct WorkingSetElement * faulted_Elem =(struct WorkingSetElement *) kmalloc(sizeof(struct WorkingSetElement));
-			faulted_Elem->virtual_address = checker->virtual_address;
-			if (!checker){
-				numOfFault=i;
-			            break;
-			}
-			LIST_INSERT_TAIL(&temp_WS, faulted_Elem);
-			LIST_REMOVE(&(temp_ref), checker);
-			checker = nxt;
-		}
+	while(LIST_SIZE(&(temp_WSS))<maxWSSize){
+		struct PageRefElement * tracing_ref= LIST_FIRST(&(temp_ref));
+		if(!tracing_ref) break;
+		struct WorkingSetElement *new_adder =(struct WorkingSetElement*) kmalloc(sizeof(struct WorkingSetElement));
+		new_adder->virtual_address =tracing_ref->virtual_address;
+		LIST_REMOVE(&(temp_ref),tracing_ref);
+		LIST_INSERT_TAIL(&temp_WSS, new_adder);
+		kfree((void*)tracing_ref);
+		numOfFault++;
 	}
-	struct WorkingSetElement * First_Elem=LIST_FIRST(&temp_WS);
+	struct WorkingSetElement * First_Elem=LIST_FIRST(&temp_WSS);
 	struct PageRefElement * loop_ref;
 
 	LIST_FOREACH(loop_ref,&(temp_ref)){ // to trace all ref
 		struct PageRefElement * nxt =LIST_NEXT((loop_ref));
 		struct WorkingSetElement * loop_WS;
 		int inActiveWS=0;
-		LIST_FOREACH(loop_WS,&(temp_WS)){ // to check if exist in ws
+		LIST_FOREACH(loop_WS,&(temp_WSS)){ // to check if exist in ws
 			if(loop_WS->virtual_address==loop_ref->virtual_address){
 				inActiveWS=1;
 				break;
@@ -409,7 +400,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 		while(calc_farthest!=NULL){
 			struct PageRefElement *_elem=LIST_NEXT(calc_farthest);
 			indx++;
-			if(victim[calc_farthest->virtual_address>>12]==-1){
+			if(victim[calc_farthest->virtual_address>>12]==-1||victim[calc_farthest->virtual_address>>12]==0){
 				victim[calc_farthest->virtual_address>>12]=indx;
 				if(victim[calc_farthest->virtual_address>>12]>maxAppearance){
 					maxAppearance=victim[calc_farthest->virtual_address>>12];
@@ -418,7 +409,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 			}
 			calc_farthest=_elem;
 		}
-		LIST_FOREACH(loop_WS,&(temp_WS)){
+		LIST_FOREACH(loop_WS,&(temp_WSS)){
 			if(loop_WS->virtual_address==farthestIndex){
 				loop_WS->virtual_address =loop_ref->virtual_address;
 				numOfFault++;
@@ -430,7 +421,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 			victim[loop_WS->virtual_address>>12]=-1;
 		}
 	}
-	delete_WS_and_Ref(&temp_WS,&temp_ref);
+	delete_WS_and_Ref(&temp_WSS,&temp_ref);
 	return numOfFault;
 	//Comment the following line
 	panic("get_optimal_num_faults() is not implemented yet...!!");
@@ -457,7 +448,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 		    }
 		}
 		fault_va = ROUNDDOWN(fault_va, PAGE_SIZE);
-		uint32 perm =  PERM_WRITEABLE|PERM_USER|PERM_USED;
+		uint32 perm =  PERM_PRESENT|PERM_WRITEABLE|PERM_USER;
 		//2
 		uint32 *ptr = NULL;
 
@@ -468,14 +459,14 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			if (map_frame(faulted_env->env_page_directory, frame, fault_va,perm) != 0)
 				panic("map not complete");
 			int r = pf_read_env_page(faulted_env, (void*) fault_va);
-			/*if (r == E_PAGE_NOT_EXIST_IN_PF) {
+			if (r == E_PAGE_NOT_EXIST_IN_PF) {
 				if (!((fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX)
 						|| (fault_va >= USTACKBOTTOM && fault_va < USTACKTOP))) {
 					free_frame(frame);
 					unmap_frame(faulted_env->env_page_directory, fault_va);
 					env_exit();
 				}
-			}*/
+			}
 		} else {
 			pt_set_page_permissions(faulted_env->env_page_directory, fault_va,PERM_PRESENT, 0);		// to set present =1
 		}
