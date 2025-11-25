@@ -521,7 +521,70 @@ void *realloc(void *virtual_address, uint32 new_size)
 	//DON'T CHANGE THIS CODE========================================
 	uheap_init();
 	//==============================================================
-	panic("realloc() is not implemented yet...!!");
+	//panic("realloc() is not implemented yet...!!");
+	 if (virtual_address == NULL)
+	        return malloc(new_size);
+
+	    if (new_size == 0) {
+	        free(virtual_address);
+	        return NULL;
+	    }
+
+	    uint32 needed = ROUNDUP(new_size, PAGE_SIZE);
+
+	    struct freeSpace *old = NULL;
+	    struct freeSpace *it;
+	    LIST_FOREACH(it, &takenSpaces) {
+	        if (it->va == (uint32)virtual_address) {
+	            old = it;
+	            break;
+	        }
+	    }
+
+	    if (old == NULL)
+	        return NULL;
+
+	    uint32 old_size = old->size;
+
+	    if (needed <= old_size)
+	        return virtual_address;
+
+	    uint32 after_va = old->va + old_size;
+	    struct freeSpace *free_after = NULL;
+
+	    LIST_FOREACH(it, &freeSpaces) {
+	        if (it->va == after_va) {
+	            free_after = it;
+	            break;
+	        }
+	    }
+
+	    if (free_after != NULL && free_after->size >= (needed - old_size)) {
+
+	        uint32 grow = needed - old_size;
+
+	        free_after->va += grow;
+	        free_after->size -= grow;
+
+	        old->size = needed;
+
+	        if (free_after->size == 0)
+	            LIST_REMOVE(&freeSpaces, free_after);
+
+	        return virtual_address;
+	    }
+
+	    void *new_va = malloc(needed);
+	    if (new_va == NULL)
+	        return NULL;
+
+	    sys_move_user_mem((uint32)virtual_address,
+	                      (uint32)new_va,
+	                      old_size);
+
+	    free(virtual_address);
+
+	    return new_va;
 }
 
 
