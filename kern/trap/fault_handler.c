@@ -346,21 +346,23 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	struct PageRef_List temp_ref;
 	LIST_INIT(&temp_WSS);
 	LIST_INIT(&temp_ref);
+	struct PageRefElement *origRef;
+	LIST_FOREACH(origRef, pageReferences)
+	{
+		struct PageRefElement *shadowRef = (struct PageRefElement*) kmalloc(sizeof(struct PageRefElement));
+		shadowRef->virtual_address = origRef->virtual_address;
+		victim[shadowRef->virtual_address>>12]=-1;
+		LIST_INSERT_TAIL(&temp_ref, shadowRef);
+	}
 	struct WorkingSetElement *origWS;
 	LIST_FOREACH(origWS, initWorkingSet)//
 	{
 
 		struct WorkingSetElement *shadow = (struct WorkingSetElement*) kmalloc(sizeof(struct WorkingSetElement));
 		shadow->virtual_address = origWS->virtual_address;
+		victim[shadow->virtual_address>>12]=0;
 		shadow->sweeps_counter = 0;
 		LIST_INSERT_TAIL(&temp_WSS, shadow);
-	}
-	struct PageRefElement *origRef;
-	LIST_FOREACH(origRef, pageReferences)
-	{
-		struct PageRefElement *shadowRef = (struct PageRefElement*) kmalloc(sizeof(struct PageRefElement));
-		shadowRef->virtual_address = origRef->virtual_address;
-		LIST_INSERT_TAIL(&temp_ref, shadowRef);
 	}
 
 	int numOfFault=0;
@@ -380,7 +382,6 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	struct PageRefElement * loop_ref;
 
 	LIST_FOREACH(loop_ref,&(temp_ref)){ // to trace all ref
-		struct PageRefElement * nxt =LIST_NEXT((loop_ref));
 		struct WorkingSetElement * loop_WS;
 		int inActiveWS=0;
 		LIST_FOREACH(loop_WS,&(temp_WSS)){ // to check if exist in ws
@@ -392,33 +393,39 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 		if(inActiveWS==1)
 			continue;
 
-		uint32 farthestIndex=-1;
-		int maxAppearance=-1;
 		int indx=0;
-
-		struct PageRefElement *calc_farthest=loop_ref;
-		while(calc_farthest!=NULL){
-			struct PageRefElement *_elem=LIST_NEXT(calc_farthest);
+		struct PageRefElement *tracing=LIST_NEXT(loop_ref);
+		while(tracing!=NULL){
+			struct PageRefElement *_elem=LIST_NEXT(tracing);
 			indx++;
-			if(victim[calc_farthest->virtual_address>>12]==-1||victim[calc_farthest->virtual_address>>12]==0){
-				victim[calc_farthest->virtual_address>>12]=indx;
-				if(victim[calc_farthest->virtual_address>>12]>maxAppearance){
-					maxAppearance=victim[calc_farthest->virtual_address>>12];
-					farthestIndex=calc_farthest->virtual_address;
-				}
+			uint32 page_num=tracing->virtual_address>>12;
+			if(victim[page_num]==0){
+				victim[page_num]=indx;
 			}
-			calc_farthest=_elem;
+			tracing=_elem;
 		}
+
+		uint32 victim_va=0;
+		int max=-1;
 		LIST_FOREACH(loop_WS,&(temp_WSS)){
-			if(loop_WS->virtual_address==farthestIndex){
+			uint32 pag_num =loop_WS->virtual_address>>12;
+			if(victim[pag_num]==0){
+				victim_va=loop_WS->virtual_address;
+				break;
+			}
+			if(max<victim[pag_num]){
+				victim_va=loop_WS->virtual_address;
+				max=victim[pag_num];
+			}
+		}
+
+		LIST_FOREACH(loop_WS,&(temp_WSS)){
+			if(victim_va==loop_WS->virtual_address){
+				victim[victim_va>>12]=-1;
 				loop_WS->virtual_address =loop_ref->virtual_address;
 				numOfFault++;
-				// to new clearly search
-				farthestIndex = -1;
-				maxAppearance = -1;
-				//break;
 			}
-			victim[loop_WS->virtual_address>>12]=-1;
+			victim[loop_WS->virtual_address>>12]=0;
 		}
 	}
 	delete_WS_and_Ref(&temp_WSS,&temp_ref);
