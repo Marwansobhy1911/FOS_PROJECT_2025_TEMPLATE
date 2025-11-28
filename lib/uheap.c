@@ -254,6 +254,7 @@ void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 if (uheap_initial_start==zeroz)
 	uheap_initial_start=uheapPageAllocStart;
 	uint32 needed=ROUNDUP(size,PAGE_SIZE);
+	uint32 framecount = needed/PAGE_SIZE;
 	if (needed==0)
 		return NULL;
 	if (needed > USER_HEAP_MAX)
@@ -355,6 +356,8 @@ else {
 						q->size=needed;
 						LIST_INSERT_TAIL(&takenSpaces,q);
 						uheapPageAllocBreak=newalloc+needed;
+						uint32 mod=newalloc%PAGE_SIZE;
+
 						return (void*)newalloc;
 					}
 	}
@@ -603,7 +606,7 @@ void sfree(void* virtual_address)
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - sfree
 	//Your code is here
 	//Comment the following line
-	panic("sfree() is not implemented yet...!!");
+//	panic("sfree() is not implemented yet...!!");
 
 	//	1) you should find the ID of the shared variable at the given address
 	//	2) you need to call sys_freeSharedObject()
@@ -612,13 +615,12 @@ void sfree(void* virtual_address)
 		return;
 	if ((uint32)virtual_address < munses || (uint32)virtual_address>= USER_HEAP_MAX)
 		panic("NOT shared");
-	if ((uint32)virtual_address%PAGE_SIZE!=0)
-		panic("VA not start");
-	uint32 index=((uint32)virtual_address-munses)>>12;
+uint32 myva=ROUNDDOWN((uint32)virtual_address,PAGE_SIZE);
+	uint32 index=(myva-munses)>>12;
 	int id=shared[index];
 	if (id==0) panic("NO shared");
 	shared[index]=0;
-	sys_delete_shared_object(id,virtual_address);
+	sys_delete_shared_object(id,(void*)myva);
 }
 
 
