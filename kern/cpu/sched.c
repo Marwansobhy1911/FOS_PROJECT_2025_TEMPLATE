@@ -228,13 +228,13 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 		//panic("sched_init_PRIRR() is not implemented yet...!!");
 		num_of_ready_queues = numOfPriorities;
 
-		ProcessQueues.env_ready_queues = kmalloc(sizeof(struct Env_Queue) * numOfPriorities);
+		ProcessQueues.env_ready_queues = kmalloc(sizeof(struct Env_Queue) * num_of_ready_queues);
 		//(struct Env_Queue*) kmalloc(numOfPriorities * sizeof(struct Env_Queue));
 		if(ProcessQueues.env_ready_queues == NULL){
 			panic("Kmalloc cannot allocate space for ready queues");
 		}
 
-		quantums = (uint8 *)kmalloc(numOfPriorities * sizeof(uint8));
+		quantums = kmalloc(num_of_ready_queues * sizeof(uint8));
 		if(quantums == NULL){
 			kfree(ProcessQueues.env_ready_queues);
 			panic("Kmalloc cannot allocate space for quantoms...");
