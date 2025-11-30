@@ -88,6 +88,7 @@ void* malloc(uint32 size)
 
 		LIST_FOREACH_SAFE(iterableSpace, &freeSpaces, freeSpace){
 			if(iterableSpace->size == sizeNeeded){
+
 				struct freeSpace *newTakenSpace = malloc(sizeof(struct freeSpace));
 				newTakenSpace->va = iterableSpace->va;
 				newTakenSpace->size = iterableSpace->size;
@@ -106,6 +107,7 @@ void* malloc(uint32 size)
 		}
 
 		if(worstSpace != NULL){
+
 			struct freeSpace *newTakenSpace = malloc(sizeof(struct freeSpace));
 			newTakenSpace->va = worstSpace->va;
 			newTakenSpace->size = sizeNeeded;
@@ -123,7 +125,6 @@ void* malloc(uint32 size)
 
 			uint32 allocVa = worstSpace->va;
 			free(worstSpace);
-
 			return (void*) allocVa;
 		}
 
@@ -142,7 +143,6 @@ void* malloc(uint32 size)
 	LIST_INSERT_TAIL(&takenSpaces, newTakenSpace);
 
 	uheapPageAllocBreak = newBreak;
-
 	sys_allocate_user_mem(freeSpaceVa, sizeNeeded);
 
 	return (void*) freeSpaceVa;
@@ -160,66 +160,88 @@ void free(void* virtual_address)
 {
 //	//TODO: [PROJECT'25.IM#2] USER HEAP - #3 free
 //	//Your code is here
-	if(virtual_address == NULL){
+	if(virtual_address == NULL)
 		return;
-	}
 
 	uint32 va = (uint32) virtual_address;
+
+	// ================= SMALL BLOCK REGION =================
 	if(va >= dynAllocStart && va <= dynAllocEnd){
 		free_block(virtual_address);
 		return;
 	}
-	else{
-		struct freeSpace *iterableFree;
-		LIST_FOREACH_SAFE(iterableFree, &takenSpaces, freeSpace){
-			if(iterableFree->va == va){
 
+	// ================= PAGE-BASED region ==================
+	struct freeSpace *it;
 
-				LIST_REMOVE(&takenSpaces, iterableFree);
+	LIST_FOREACH_SAFE(it, &takenSpaces, freeSpace)
+	{
+		if(it->va == va)
+		{
+			// remove from takenSpaces
+			LIST_REMOVE(&takenSpaces, it);
 
-				struct freeSpace *newFreeSpace = malloc(sizeof(struct freeSpace));
-				newFreeSpace->va = va;
-				newFreeSpace->size = iterableFree->size;
+			// push to freeSpaces
+			struct freeSpace *newFree = malloc(sizeof(struct freeSpace));
+			newFree->va   = va;
+			newFree->size = it->size;
+			LIST_INSERT_TAIL(&freeSpaces, newFree);
 
-				LIST_INSERT_TAIL(&freeSpaces, newFreeSpace);
-				sys_free_user_mem(ROUNDDOWN(va, PAGE_SIZE), iterableFree->size);
+			// free frames
+			sys_free_user_mem(ROUNDDOWN(va,PAGE_SIZE), it->size);
 
-				free(iterableFree);
+			// free metadata
+			free(it);
 
-				struct freeSpace *iterableMerge;
-				LIST_FOREACH_SAFE(iterableMerge, &freeSpaces, freeSpace){
-                    if(iterableMerge == newFreeSpace){
-                    	continue;
-                    }
-					if(iterableMerge->va + iterableMerge->size == newFreeSpace->va){
-						iterableMerge->size += newFreeSpace->size;
-						LIST_REMOVE(&freeSpaces, newFreeSpace);
-						free(newFreeSpace);
-						newFreeSpace = iterableMerge;
+			// ================= MERGE FREE BLOCKS =================
+			struct freeSpace *m;
+			LIST_FOREACH_SAFE(m, &freeSpaces, freeSpace)
+			{
+				if(m == newFree) continue;
 
-					}
-					if(newFreeSpace->va + newFreeSpace->size == iterableMerge->va){
-					    newFreeSpace->size += iterableMerge->size;
-					    LIST_REMOVE(&freeSpaces, iterableMerge);
-					    free(iterableMerge);
-					}
+				// left merge
+				if(m->va + m->size == newFree->va){
+					m->size += newFree->size;
+					LIST_REMOVE(&freeSpaces, newFree);
+					free(newFree);
+					newFree = m;
 				}
-				if(ROUNDUP(newFreeSpace->va + newFreeSpace->size, PAGE_SIZE) == uheapPageAllocBreak){
-
-					uheapPageAllocBreak = ROUNDDOWN(newFreeSpace->va, PAGE_SIZE);
+				// right merge
+				else if(newFree->va + newFree->size == m->va){
+					newFree->size += m->size;
+					LIST_REMOVE(&freeSpaces, m);
+					free(m);
 				}
-
-				return;
-
 			}
 
+			// =============== TF1-CORRECT BREAK SHRINK ===============
+			// shrink only if the last allocated region is free, bottom-up
+			int changed = 1;
+			while(changed){
+				changed = 0;
+				struct freeSpace *fs = LIST_FIRST(&freeSpaces);
+
+				while(fs != NULL){
+					uint32 end = fs->va + fs->size;
+
+					// only shrink if top chunk is fully freed
+					if(end == uheapPageAllocBreak){
+						uheapPageAllocBreak = fs->va;
+						LIST_REMOVE(&freeSpaces, fs);
+						free(fs);
+						changed = 1;
+						break;
+					}
+
+					fs = LIST_NEXT(fs);
+				}
+			}
+
+			return;
 		}
-		panic("INVALID ADDRESS");
-
-
 	}
 
-
+	panic("INVALID ADDRESS");
 
 	//Comment the following line
 
