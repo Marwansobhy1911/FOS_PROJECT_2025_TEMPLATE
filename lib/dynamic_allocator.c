@@ -111,183 +111,10 @@ void *alloc_block(uint32 size)
 	//==================================================================================
 	//TODO: [PROJECT'25.GM#1] DYNAMIC ALLOCATOR - #3 alloc_block
 	//Your code is here
-//	if(size == 0){
-//			return NULL;
-//		}
-//		uint32 index = 0;
-//		uint32 sizePowOfTwo;
-//
-//		// round up to nearest power of two, minimum 8
-//		if (size <= 8) {
-//			sizePowOfTwo = 8;
-//			index = 0;
-//		} else {
-//			uint32 p = 1;
-//			while (p < size)
-//				p <<= 1;
-//			sizePowOfTwo = p;
-//
-//			uint32 log = 0;
-//			uint32 n = sizePowOfTwo;
-//			while (n > 8) {
-//				n >>= 1;
-//				log++;
-//			}
-//			index = log; // 0 => 8B, 1 => 16B, etc.
-//		}
-//	//	if (sizePowOfTwo < 8)
-//	//	    sizePowOfTwo = 8;
-//	//	if (sizePowOfTwo < sizeof(int))
-//	//	    sizePowOfTwo = sizeof(int);
-//
-//		if(LIST_SIZE(&freeBlockLists[index]) > 0){
-//	//		cprintf("testing if it comes twice");
-//			struct BlockElement *block = LIST_FIRST(&freeBlockLists[index]);
-//			cprintf("1");
-//			LIST_REMOVE(&freeBlockLists[index], block);
-//			cprintf("2");
-//	//		cprintf("%x",LIST_FIRST(&freeBlockLists[index]));
-//			uint32 pageVa = ROUNDDOWN((uint32)block, PAGE_SIZE);
-//			uint32 pageNum = (pageVa - dynAllocStart) / PAGE_SIZE;
-//
-//	//		uint32 pageNum = ((uint32)block - dynAllocStart) / (uint32)PAGE_SIZE;
-//			pageBlockInfoArr[pageNum].num_of_free_blocks--;
-//			//this is for free not alloc
-//	//		uint32 checkFree = PAGE_SIZE / pageBlockInfoArr[pageNum].block_size;
-//	//		if(pageBlockInfoArr[pageNum].num_of_free_blocks == checkFree ){
-//	//			uint32 pageVa = to_page_va(&pageBlockInfoArr[pageNum]);
-//	//			pageBlockInfoArr[pageNum].block_size = 0;
-//	//			pageBlockInfoArr[pageNum].num_of_free_blocks = 0;
-//	//			LIST_INSERT_TAIL(&freePagesList , &pageBlockInfoArr[pageNum]);
-//	//			return_page((void*)pageVa);
-//	//
-//	//		}
-//
-//
-//	//		cprintf("Removing %x prev=%x next=%x\n", block, LIST_PREV(block), LIST_NEXT(block));
-//
-//			return (void*)block;
-//
-//		}
-//		else{
-//			if(LIST_SIZE(&freePagesList) > 0){
-//				struct PageInfoElement *page = LIST_FIRST(&freePagesList);
-//				uint32 startVaOfPage = to_page_va(page);
-//				get_page((void*)startVaOfPage);
-//				cprintf("fuck fuck %x\n%x",page,startVaOfPage);
-////				return (void*)page;
-//	//			cprintf("%x",startVaOfPage);
-//	//			return NULL;
-//	//			int test = get_page((void*)startVaOfPage);
-//	//			cprintf("1- %d\n",test);
-//	//			if(test == 0){
-//					LIST_REMOVE(&freePagesList, page);
-//	//				cprintf("2- %d\n",test);
-//	//				cprintf("Splitting page VA: %x\n", startVaOfPage);
-//	//				cprintf("%d\n",sizePowOfTwo);
-//	//				cprintf("%d\n%d",size, sizePowOfTwo);
-//
-//					for(uint32 offset = 0; offset + sizePowOfTwo <= PAGE_SIZE; offset = offset + sizePowOfTwo){
-//									uint32 blockAddr = startVaOfPage + offset;
-//	//								cprintf("Block VA: %x\n", blockAddr);
-//									struct BlockElement *newBlock = (struct BlockElement*)(startVaOfPage + offset);
-//									newBlock->prev_next_info.le_prev = NULL;
-//									newBlock->prev_next_info.le_next = NULL;
-//	//								cprintf("Block bytes: %02x %02x %02x %02x\n", ((uint8*)newBlock)[0], ((uint8*)newBlock)[1], ((uint8*)newBlock)[2], ((uint8*)newBlock)[3]);
-//									LIST_INSERT_TAIL(&freeBlockLists[index], newBlock);
-//	//								struct BlockElement * lastElem = LIST_LAST(&freeBlockLists[index]);
-//	//								lastElem->prev_next_info.le_next = newBlock;
-//	//								newBlock->prev_next_info.le_prev = lastElem;
-//								}
-//	//							cprintf("maybe here");
-//								page->block_size = sizePowOfTwo;
-//	//							cprintf("maybe here 2");
-//								page->num_of_free_blocks = PAGE_SIZE / sizePowOfTwo;
-//	//							cprintf("maybe here 3");
-//
-//	//							cprintf("maybe here 4");
-//
-//								struct BlockElement *block = LIST_FIRST(&freeBlockLists[index]);
-//								cprintf("3");
-//								LIST_REMOVE(&freeBlockLists[index], block);
-//								cprintf("4");
-//								page->num_of_free_blocks--;
-//								return (void*)block;
-//
-//	//							return alloc_block(size);
-//
-//	//						}
-//	//			else{
-//	//				cprintf("3- %d\n",test);
-//	//				return NULL;
-//	//			}
-//
-//			}
-//
-//			else{
-//				return NULL;
-//			}
-//		}
-//		return NULL;
-
-
-
-
-//	struct BlockElement* block = LIST_LAST(&freeBlockLists[index]);
-//	if(block != NULL){
-//		LIST_REMOVE(&freeBlockLists[index], block);
-//		int numOfPages = (dynAllocEnd - dynAllocStart) / PAGE_SIZE;
-//		for(int i = 0 ; i < numOfPages ;i++){//can be better using address of block to know page number
-//				if(pageBlockInfoArr[i].block_size == log){
-//					pageBlockInfoArr[i].num_of_free_blocks--;
-//					break;
-//				}
-//			}
-//		int pageNum = ((uint32)block - dynAllocStart) / PAGE_SIZE;
-//		pageBlockInfoArr[pageNum].num_of_free_blocks--;
-
-//		return (void*)block;
-//	}
-//	cprintf("Value of n is: %d\n", size);
-//	cprintf("No free block available");
-//	else{
-//		if(LIST_SIZE(&freePagesList) > 0){
-//			struct PageInfoElement *freePage = LIST_LAST(&freePagesList);
-//			LIST_REMOVE(&freePagesList, freePage);
-//			uint32  pageVa = to_page_va(freePage);
-//			int block_size = 1 << (class_index + LOG2_MIN_SIZE);
-//			for(int offset = 0; offset < PAGE_SIZE; offset += block_size) {
-//			    struct BlockElement* new_block = (struct BlockElement*)(pageVa + offset);
-//			    LIST_INSERT_TAIL(&freeBlockLists[class_index], new_block);
-//			}
-//			freePage->block_size = block_size;
-//			freePage->num_of_free_blocks = PAGE_SIZE / block_size;
-//			struct BlockElement* block = LIST_LAST(&freeBlockLists[class_index]);
-//			if(block != NULL){
-//			    LIST_REMOVE(&freeBlockLists[class_index], block);
-//			    int pageNum = ((uint32)block - dynAllocStart) / PAGE_SIZE;
-//			    pageBlockInfoArr[pageNum].num_of_free_blocks--;
-//			    return (void*)block;
-//			} else {
-//			    // should not occur, but you can handle this edge case
-//			    return NULL;
-//			}
-//
-//		}
-//	}
-//	return NULL;
-
-	//Comment the following line
-	//panic("alloc_block() Not implemented yet");
-
-
-
 	if (size == 0)
 	    return NULL;
-
 	uint32 sizePowOfTwo = 8;
 	uint32 index = 0;
-
 	if (size > 8) {
 	    uint32 p = 1;
 	    while (p < size)
@@ -301,7 +128,6 @@ void *alloc_block(uint32 size)
 	        index++;
 	    }
 	}
-
 		if(LIST_SIZE(&freeBlockLists[index]) > 0){
 			struct BlockElement *freeBlock = LIST_FIRST(&freeBlockLists[index]);
 			LIST_REMOVE(&freeBlockLists[index], freeBlock);
@@ -314,29 +140,16 @@ void *alloc_block(uint32 size)
 			LIST_REMOVE(&freePagesList, freePage);
 			uint32 pageStartVa = to_page_va(freePage);
 			get_page((void*)pageStartVa);
-
-
-
-			for(uint32 offset = 0; offset < PAGE_SIZE; offset+=sizePowOfTwo){
+	for(uint32 offset = 0; offset < PAGE_SIZE; offset+=sizePowOfTwo){
 				uint32 blockAddress = pageStartVa + offset;
 				struct BlockElement *newBlock = (struct BlockElement*) blockAddress;
 				LIST_INSERT_TAIL(&freeBlockLists[index], newBlock);
 			}
-
 			freePage->block_size = sizePowOfTwo;
 			struct BlockElement *block = LIST_FIRST(&freeBlockLists[index]);
 			LIST_REMOVE(&freeBlockLists[index], block);
 			freePage->num_of_free_blocks = (PAGE_SIZE / sizePowOfTwo) - 1;
-
-
 			return (void*)block;
-
-
-
-
-
-
-
 
 		}
 		else{
@@ -350,14 +163,10 @@ void *alloc_block(uint32 size)
 				}
 			}
 		}
-		panic("fuck");
-
-
-
-
-
-
+		panic("No Free Blocks!");
 	//TODO: [PROJECT'25.BONUS#1] DYNAMIC ALLOCATOR - block if no free block
+	//Comment the following line
+	//panic("alloc_block() Not implemented yet");
 }
 
 
@@ -381,27 +190,28 @@ void free_block(void *va)
 	//Your code is here
 
 	uint32 pageNum = ((uint32)va - dynAllocStart) / PAGE_SIZE;
-
 	uint32 sizePowOfTwo = pageBlockInfoArr[pageNum].block_size;
 	uint32 index = 0;
-
-
-
 	uint32 n = sizePowOfTwo;
 	while (n > 8) {
 	     n >>= 1;
 	     index++;
 	  }
-
-
-
-	//can use get block size
 	pageBlockInfoArr[pageNum].num_of_free_blocks++;
 	if (pageBlockInfoArr[pageNum].num_of_free_blocks == (PAGE_SIZE /pageBlockInfoArr[pageNum].block_size)){
 		pageBlockInfoArr[pageNum].num_of_free_blocks = 0;
 		pageBlockInfoArr[pageNum].block_size = 0;
 		LIST_INSERT_TAIL(&freePagesList, &pageBlockInfoArr[pageNum]);
-		LIST_INIT(&freeBlockLists[index]);
+		uint32 pageStartVa = dynAllocStart + (pageNum * PAGE_SIZE);
+		uint32 pageEndVa = pageStartVa + PAGE_SIZE;
+		struct BlockElement *block;
+		LIST_FOREACH_SAFE(block, &freeBlockLists[index], BlockElement){
+			uint32 blockVa = (uint32) block;
+			if(blockVa >= pageStartVa && blockVa < pageEndVa){
+				LIST_REMOVE(&freeBlockLists[index], block);
+			}
+		}
+//		LIST_INIT(&freeBlockLists[index]);//problem here
 		return_page(va);
 	}
 	else{

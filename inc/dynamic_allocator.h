@@ -4,6 +4,8 @@
 #include <inc/types.h>
 #include <inc/environment_definitions.h>
 
+
+
 /*DATA*/
 //[1] Constants
 #define LOG2_MIN_SIZE (3)								//3 Bits
@@ -20,8 +22,6 @@ struct BlockElement
 };
 LIST_HEAD(BlockElement_List, BlockElement);
 struct BlockElement_List freeBlockLists[LOG2_MAX_SIZE - LOG2_MIN_SIZE + 1] ;
-
-
 
 
 struct PageInfoElement
