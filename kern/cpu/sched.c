@@ -373,38 +373,39 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		//Your code is here
 		//Comment the following line
 		//panic("clock_interrupt_handler() is not implemented yet...!!");
-		acquire_kspinlock(&(ProcessQueues.qlock)); // Don't forget the lock!
 
-		for (int i = 0; i < num_of_ready_queues; i++)
+		acquire_kspinlock(&(ProcessQueues.qlock));
+
+		if(ticks > starvation_threshold)
 		{
-			struct Env_Queue* ready_queue = &(ProcessQueues.env_ready_queues[i]);
-			struct Env* env = LIST_FIRST(ready_queue);
-
-			while (env != NULL)
+			for (int i = 1; i < num_of_ready_queues; ++i)
 			{
-				struct Env* next_env = LIST_NEXT(env);
+				struct Env_Queue* ready_queue = &(ProcessQueues.env_ready_queues[i]);
+				struct Env* env = LIST_FIRST(ready_queue);
 
-				uint32 waiting_duration = ticks - env->start_time;
-
-				if (waiting_duration >= starvation_threshold)
+				while (env != NULL)
 				{
-					sched_remove_ready(env);
+					struct Env* next_env = LIST_NEXT(env);
+					uint32 waiting_time = ticks - env->start_time;
 
-					if (env->priority > 0)
+					if (waiting_time >= starvation_threshold)
 					{
-						env->priority--;
+						sched_remove_ready(env);
+						if (env->priority > 0)
+						{
+							env->priority--;
+						}
+
+						env->start_time = ticks;
+						sched_insert_ready(env);
 					}
 
-					env->start_time = ticks;
-
-					sched_insert_ready(env);
+					env = next_env;
 				}
-
-				env = next_env;
 			}
 		}
-		release_kspinlock(&(ProcessQueues.qlock));
 
+		release_kspinlock(&(ProcessQueues.qlock));
 	}
 
 	/********DON'T CHANGE THESE LINES***********/
