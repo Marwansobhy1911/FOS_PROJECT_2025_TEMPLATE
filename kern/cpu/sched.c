@@ -342,23 +342,23 @@ struct Env* fos_scheduler_PRIRR()
 	//panic("fos_scheduler_PRIRR() is not implemented yet...!!");
 
 	// 1) check current process on CPU
-	struct Env* curr_proc = get_cpu_proc();
-	if(curr_proc != NULL){
-		sched_insert_ready(curr_proc);
+	struct Env* curr_env = get_cpu_proc();
+	if(curr_env != NULL){
+		sched_insert_ready(curr_env);
 	}
 
 	// 2) check all ready queues according to priority
-	struct Env* nextProc = NULL;
+	struct Env* next_env = NULL;
 
 	for(int i = 0; i < num_of_ready_queues; ++i){
 		if(queue_size(&(ProcessQueues.env_ready_queues[i])) > 0){
-			nextProc = dequeue(&(ProcessQueues.env_ready_queues[i]));
+			next_env = dequeue(&(ProcessQueues.env_ready_queues[i]));
 			kclock_set_quantum(quantums[i]);
 			break;
 		}
 	}
 
-	return nextProc;
+	return next_env;
 }
 
 //========================================
@@ -375,36 +375,32 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		//panic("clock_interrupt_handler() is not implemented yet...!!");
 		acquire_kspinlock(&(ProcessQueues.qlock)); // Don't forget the lock!
 
-		for (int priority = 0; priority < num_of_ready_queues; priority++)
+		for (int i = 0; i < num_of_ready_queues; i++)
 		{
-			struct Env_Queue* ready_queue = &(ProcessQueues.env_ready_queues[priority]);
-			struct Env* process = LIST_FIRST(ready_queue);
+			struct Env_Queue* ready_queue = &(ProcessQueues.env_ready_queues[i]);
+			struct Env* env = LIST_FIRST(ready_queue);
 
-			// Inside your loop...
-			while (process != NULL)
+			while (env != NULL)
 			{
-			    struct Env* next_process = LIST_NEXT(process);
+				struct Env* next_env = LIST_NEXT(env);
 
-			    // Calculate how long it has been waiting
-			    // (Current Time - Arrival Time)
-			    uint32 waiting_duration = ticks - process->nClocks;
+				uint32 waiting_duration = ticks - env->start_time;
 
-			    if (waiting_duration >= starvation_threshold)
-			    {
-			        sched_remove_ready(process);
+				if (waiting_duration >= starvation_threshold)
+				{
+					sched_remove_ready(env);
 
-			        if (process->priority > 0) // Assuming 0 is highest priority
-			        {
-			            process->priority--;
-			        }
+					if (env->priority > 0)
+					{
+						env->priority--;
+					}
 
-			        // Important: Reset the timestamp to NOW, because it's re-entering the queue
-			        process->nClocks = ticks;
+					env->start_time = ticks;
 
-			        sched_insert_ready(process);
-			    }
+					sched_insert_ready(env);
+				}
 
-			    process = next_process;
+				env = next_env;
 			}
 		}
 		release_kspinlock(&(ProcessQueues.qlock));
