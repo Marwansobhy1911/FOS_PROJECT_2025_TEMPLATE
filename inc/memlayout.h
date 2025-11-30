@@ -213,12 +213,13 @@ struct FrameInfo {
 	// to this page, for frames allocated using allocate_frame.
 	// frames allocated at boot time using memory_manager.c's
 	// boot_allocate_space do not have valid reference count fields.
-	uint32 pageNumber;
 	uint16 references;
 	struct Env *proc;
-	//struct FrameInfo * next_alloc;
 	unsigned char isBuffered;
-	struct WorkingSetElement *myWS;
+
+	//struct FrameInfo * next_alloc;
+	uint32 start_proc;
+	uint32 page_number;
 };
 
 #endif /* !__ASSEMBLER__ */
