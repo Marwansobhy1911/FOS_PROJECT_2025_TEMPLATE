@@ -24,10 +24,9 @@ void uheap_init()
 		uheapPageAllocBreak = uheapPageAllocStart;
 		LIST_INIT(&freeSpaces);
 		LIST_INIT(&takenSpaces);
-//		freeSpaceHead = (struct freeSpace*) uheapPageAllocBreak;
-//		get_page(freeSpaceHead);
-//	    freeSpaceHead->size = 0;
-//		LIST_INSERT_HEAD(&freeSpaces, freeSpaceHead);
+
+		pageAllocatorSpaceSize = USER_HEAP_MAX - uheapPageAllocStart;
+
 		__firstTimeFlag = 0;
 
 
@@ -71,6 +70,9 @@ void* malloc(uint32 size)
 	//==============================================================
 	//TODO: [PROJECT'25.IM#2] USER HEAP - #1 malloc
 	//Your code is here
+	if(size > pageAllocatorSpaceSize){
+		return NULL;
+	}
 
 	if(size <= DYN_ALLOC_MAX_BLOCK_SIZE){
 		return alloc_block(size);
@@ -167,11 +169,7 @@ void free(void* virtual_address)
 		free_block(virtual_address);
 		return;
 	}
-	else if(va >= uheapPageAllocStart && va <= uheapPageAllocBreak){
-
-
-
-
+	else{
 		struct freeSpace *iterableFree;
 		LIST_FOREACH_SAFE(iterableFree, &takenSpaces, freeSpace){
 			if(iterableFree->va == va){
@@ -211,19 +209,16 @@ void free(void* virtual_address)
 					uheapPageAllocBreak = ROUNDDOWN(newFreeSpace->va, PAGE_SIZE);
 				}
 
-
 				return;
 
 			}
 
 		}
-		panic("don't know");
-
-
-	}
-	else{
 		panic("INVALID ADDRESS");
+
+
 	}
+
 
 
 	//Comment the following line
