@@ -163,15 +163,11 @@ void free(void* virtual_address)
 	}
 
 	uint32 va = (uint32) virtual_address;
-	if(va >= dynAllocStart && va <= dynAllocEnd){
+	if(va >= dynAllocStart && va < dynAllocEnd){
 		free_block(virtual_address);
 		return;
 	}
-	else if(va >= uheapPageAllocStart && va <= uheapPageAllocBreak){
-
-
-
-
+	else{
 		struct freeSpace *iterableFree;
 		LIST_FOREACH_SAFE(iterableFree, &takenSpaces, freeSpace){
 			if(iterableFree->va == va){
@@ -211,19 +207,16 @@ void free(void* virtual_address)
 					uheapPageAllocBreak = ROUNDDOWN(newFreeSpace->va, PAGE_SIZE);
 				}
 
-
 				return;
 
 			}
 
 		}
-		panic("don't know");
-
-
-	}
-	else{
 		panic("INVALID ADDRESS");
+
+
 	}
+
 
 
 	//Comment the following line
