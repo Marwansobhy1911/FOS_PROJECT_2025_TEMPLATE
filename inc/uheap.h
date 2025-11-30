@@ -21,6 +21,9 @@ struct freeSpace{
 LIST_HEAD(freeSpaces_List, freeSpace);
 struct freeSpaces_List freeSpaces ;
 struct freeSpaces_List takenSpaces ;
+uint32 pageAllocatorSpaceSize;
+
+
 //uint32 spaceBeforeBreak;
 //struct freeSpace *freeSpaceHead;
 
