@@ -163,7 +163,7 @@ void free(void* virtual_address)
 	}
 
 	uint32 va = (uint32) virtual_address;
-	if(va >= dynAllocStart && va < dynAllocEnd){
+	if(va >= dynAllocStart && va <= dynAllocEnd){
 		free_block(virtual_address);
 		return;
 	}
