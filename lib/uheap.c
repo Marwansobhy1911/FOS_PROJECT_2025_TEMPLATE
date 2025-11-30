@@ -88,6 +88,7 @@ void* malloc(uint32 size)
 
 		LIST_FOREACH_SAFE(iterableSpace, &freeSpaces, freeSpace){
 			if(iterableSpace->size == sizeNeeded){
+
 				struct freeSpace *newTakenSpace = malloc(sizeof(struct freeSpace));
 				newTakenSpace->va = iterableSpace->va;
 				newTakenSpace->size = iterableSpace->size;
@@ -106,6 +107,7 @@ void* malloc(uint32 size)
 		}
 
 		if(worstSpace != NULL){
+
 			struct freeSpace *newTakenSpace = malloc(sizeof(struct freeSpace));
 			newTakenSpace->va = worstSpace->va;
 			newTakenSpace->size = sizeNeeded;
@@ -123,7 +125,6 @@ void* malloc(uint32 size)
 
 			uint32 allocVa = worstSpace->va;
 			free(worstSpace);
-
 			return (void*) allocVa;
 		}
 
@@ -142,7 +143,6 @@ void* malloc(uint32 size)
 	LIST_INSERT_TAIL(&takenSpaces, newTakenSpace);
 
 	uheapPageAllocBreak = newBreak;
-
 	sys_allocate_user_mem(freeSpaceVa, sizeNeeded);
 
 	return (void*) freeSpaceVa;
@@ -160,6 +160,7 @@ void free(void* virtual_address)
 {
 //	//TODO: [PROJECT'25.IM#2] USER HEAP - #3 free
 //	//Your code is here
+
 	if(virtual_address == NULL){
 		return;
 	}
@@ -204,22 +205,30 @@ void free(void* virtual_address)
 					    free(iterableMerge);
 					}
 				}
-				if(ROUNDUP(newFreeSpace->va + newFreeSpace->size, PAGE_SIZE) == uheapPageAllocBreak){
-
-					uheapPageAllocBreak = ROUNDDOWN(newFreeSpace->va, PAGE_SIZE);
+//				if(ROUNDUP(newFreeSpace->va + newFreeSpace->size, PAGE_SIZE) == uheapPageAllocBreak){
+//
+//					uheapPageAllocBreak = ROUNDDOWN(newFreeSpace->va, PAGE_SIZE);
+//				}
+				int changed = 1;
+				while(changed){
+					changed = 0;
+					struct freeSpace *forBreak;
+					LIST_FOREACH_SAFE(forBreak, &freeSpaces, freeSpace){
+						if(forBreak->va + forBreak->size == uheapPageAllocBreak){
+							uheapPageAllocBreak = ROUNDDOWN(forBreak->va, PAGE_SIZE);
+							LIST_REMOVE(&freeSpaces, forBreak);
+							free(forBreak);
+							changed = 1;
+							break;
+						}
+					}
 				}
-
 				return;
 
 			}
-
 		}
 		panic("INVALID ADDRESS");
-
-
 	}
-
-
 
 	//Comment the following line
 
