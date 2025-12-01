@@ -542,7 +542,51 @@ void *realloc(void *virtual_address, uint32 new_size)
 	//DON'T CHANGE THIS CODE========================================
 	uheap_init();
 	//==============================================================
-	//panic("realloc() is not implemented yet...!!");
+//	if(virtual_address == NULL){
+//		return malloc(new_size);
+//	}
+//
+//	if(new_size == 0){
+//		free(virtual_address);
+//		return NULL;
+//	}
+//
+//	uint32 va = ROUNDDOWN((uint32)virtual_address, PAGE_SIZE);
+//
+//	struct freeSpace *vaSpace;
+//
+//	LIST_FOREACH_SAFE(vaSpace, &takenSpaces, freeSpace){
+//		if(vaSpace->va == va){
+//			break;
+//		}
+//	}
+//
+//	if(vaSpace == NULL || vaSpace->va != va){
+//		return NULL;
+//	}
+//
+//	uint32 copyData = 0;
+//
+//	if(vaSpace->size <= new_size){
+//		copyData = vaSpace->size;
+//	}
+//	else{
+//		copyData = new_size;
+//	}
+//
+//	void *newSpace = malloc(new_size);
+//
+//	if(newSpace == NULL){
+//		return NULL;
+//	}
+//
+//
+//	sys_move_user_mem((uint32)va, (uint32)newSpace, copyData);
+//
+//	free((void*)va);
+//
+//	return (void*)newSpace;
+
 	 if (virtual_address == NULL)
 	        return malloc(new_size);
 
@@ -609,6 +653,7 @@ void *realloc(void *virtual_address, uint32 new_size)
 #else
 	panic("not handled when KERN HEAP is disabled");
 #endif
+	//panic("realloc() is not implemented yet...!!");
 }
 
 

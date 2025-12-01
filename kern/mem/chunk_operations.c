@@ -12,6 +12,7 @@
 #include "memory_manager.h"
 #include <inc/queue.h>
 
+
 //extern void inctst();
 
 /******************************/
@@ -224,7 +225,31 @@ void __free_user_mem_with_buffering(struct Env* e, uint32 virtual_address, uint3
 //=====================================
 void move_user_mem(struct Env* e, uint32 src_virtual_address, uint32 dst_virtual_address, uint32 size)
 {
-	panic("move_user_mem() is not implemented yet...!!");
+	uint32 *srcPageTable = NULL;
+	struct FrameInfo *scrFrame = get_frame_info(e->env_page_directory, src_virtual_address, &srcPageTable);
+
+	uint32 *dstPageTable = NULL;
+	struct FrameInfo *dstFrame = get_frame_info(e->env_page_directory, dst_virtual_address, &dstPageTable);
+
+
+	uint32 srcPa = to_physical_address(scrFrame);
+
+	uint32 dstPa = to_physical_address(dstFrame);
+
+    uint32 srcOffset = src_virtual_address & (PAGE_SIZE - 1);
+    uint32 dstOffset = dst_virtual_address & (PAGE_SIZE - 1);
+
+    srcPa += srcOffset;
+    dstPa += dstOffset;
+
+    char* srcPtr = (char*)(srcPa + KERNEL_BASE);
+    char* dstPtr = (char*)(dstPa + KERNEL_BASE);
+
+    for(uint32 i = 0; i < size; i++) {
+    	dstPtr[i] = srcPtr[i];
+    }
+
+//	panic("move_user_mem() is not implemented yet...!!");
 }
 
 //=================================================================================//
