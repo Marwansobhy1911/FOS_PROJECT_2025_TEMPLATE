@@ -104,6 +104,7 @@ int size_of_shared_object(int32 ownerID, char* shareName)
 //Return: allocatedObject (pointer to struct Share) passed by reference
 struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isWritable)
 {
+#if USE_KHEAP
 	void* MYNULL= NULL;
 	uint32 MASK=0x7FFFFFFF;
 	uint32 sizes=sizeof(struct Share);
@@ -150,6 +151,8 @@ struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isW
 		torutrn->ownerID=ownerID;
 return torutrn;
 	}
+#endif
+
 }
 
 //=========================
@@ -157,6 +160,7 @@ return torutrn;
 //=========================
 int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWritable, void* virtual_address)
 {
+#if USE_KHEAP
 	struct Env* myenv = get_cpu_proc(); //The calling environment
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #3 create_shared_object
 	//Your code is here
@@ -214,6 +218,8 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 			release_kspinlock(&AllShares.shareslock);
 		return vaid;
 	}
+#endif
+
 }
 
 
@@ -222,6 +228,7 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 //======================
 int get_shared_object(int32 ownerID, char* shareName, void* virtual_address)
 {
+#if USE_KHEAP
 	//TODO: [PROJECT'25.IM#3] SHARED MEMORY - #5 get_shared_object
 	//Your code is here
 	//Comment the following line
@@ -260,6 +267,8 @@ if (!holding_kspinlock(&AllShares.shareslock))
 	if (holding_kspinlock(&AllShares.shareslock))
 		release_kspinlock(&AllShares.shareslock);
 	return ifexaect->ID;
+#endif
+
 }
 //==================================================================================//
 //============================== BONUS FUNCTIONS ===================================//
@@ -271,6 +280,7 @@ if (!holding_kspinlock(&AllShares.shareslock))
 //it should free its framesStorage and the share object itself
 void free_share(struct Share* ptrShare)
 {
+#if USE_KHEAP
 	if (ptrShare==NULL)
 		return;
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - free_share
@@ -289,6 +299,7 @@ void free_share(struct Share* ptrShare)
 		    kfree(ptrShare->framesStorage);
 		    kfree(ptrShare);
 	}
+#endif
 
 }
 
@@ -297,6 +308,7 @@ void free_share(struct Share* ptrShare)
 //=========================
 int delete_shared_object(int32 sharedObjectID, void *startVA)
 {
+#if USE_KHEAP
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - delete_shared_object
 	//Your code is here
 	//Comment the following line
@@ -379,4 +391,6 @@ get_page_table(myenv->env_page_directory,va,&ptr);
 			release_kspinlock(&AllShares.shareslock);
 		return 0;
 	}
+#endif
+
 }

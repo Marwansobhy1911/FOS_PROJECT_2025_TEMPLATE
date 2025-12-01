@@ -243,6 +243,7 @@ void free(void* virtual_address)
 //=================================
 void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 {
+#if USE_KHEAP
 	//==============================================================
 	//DON'T CHANGE THIS CODE========================================
 	//==============================================================
@@ -371,6 +372,8 @@ else {
 	}
 }
 return NULL;
+#endif
+
 }
 
 //========================================
@@ -378,6 +381,7 @@ return NULL;
 //========================================
 void* sget(int32 ownerEnvID, char *sharedVarName)
 {
+#if USE_KHEAP
 	//==============================================================
 	//DON'T CHANGE THIS CODE========================================
 	uheap_init();
@@ -501,6 +505,7 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 		}
 	}
 	return NULL;
+#endif
 
 }
 
@@ -527,6 +532,7 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 //	the move_user_mem() function is empty, make sure to implement it.
 void *realloc(void *virtual_address, uint32 new_size)
 {
+#if USE_KHEAP
 	//==============================================================
 	//DON'T CHANGE THIS CODE========================================
 	uheap_init();
@@ -595,6 +601,8 @@ void *realloc(void *virtual_address, uint32 new_size)
 	    free(virtual_address);
 
 	    return new_va;
+#endif
+
 }
 
 
@@ -610,6 +618,7 @@ void *realloc(void *virtual_address, uint32 new_size)
 //	the delete_shared_object() function is empty, make sure to implement it.
 void sfree(void* virtual_address)
 {
+#if USE_KHEAP
 	//TODO: [PROJECT'25.BONUS#5] EXIT #2 - sfree
 	//Your code is here
 	//Comment the following line
@@ -628,6 +637,8 @@ uint32 myva=ROUNDDOWN((uint32)virtual_address,PAGE_SIZE);
 	if (id==0) panic("NO shared");
 	shared[index]=0;
 	sys_delete_shared_object(id,(void*)myva);
+#endif
+
 }
 
 
