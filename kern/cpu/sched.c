@@ -361,6 +361,8 @@ struct Env* fos_scheduler_PRIRR()
 	}
 
 	return next_env;
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
 }
 

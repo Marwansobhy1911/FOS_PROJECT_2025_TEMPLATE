@@ -151,8 +151,9 @@ struct Share* alloc_share(int32 ownerID, char* shareName, uint32 size, uint8 isW
 		torutrn->ownerID=ownerID;
 return torutrn;
 	}
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 
 //=========================
@@ -218,8 +219,9 @@ int create_shared_object(int32 ownerID, char* shareName, uint32 size, uint8 isWr
 			release_kspinlock(&AllShares.shareslock);
 		return vaid;
 	}
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 
 
@@ -267,8 +269,9 @@ if (!holding_kspinlock(&AllShares.shareslock))
 	if (holding_kspinlock(&AllShares.shareslock))
 		release_kspinlock(&AllShares.shareslock);
 	return ifexaect->ID;
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 //==================================================================================//
 //============================== BONUS FUNCTIONS ===================================//
@@ -299,8 +302,9 @@ void free_share(struct Share* ptrShare)
 		    kfree(ptrShare->framesStorage);
 		    kfree(ptrShare);
 	}
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 
 //=========================
@@ -391,6 +395,7 @@ get_page_table(myenv->env_page_directory,va,&ptr);
 			release_kspinlock(&AllShares.shareslock);
 		return 0;
 	}
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }

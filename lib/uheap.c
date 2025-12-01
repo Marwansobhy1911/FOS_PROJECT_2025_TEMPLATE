@@ -148,10 +148,12 @@ void* malloc(uint32 size)
 	sys_allocate_user_mem(freeSpaceVa, sizeNeeded);
 
 	return (void*) freeSpaceVa;
-#endif
+
 	//Comment the following line
 	//panic("malloc() is not implemented yet...!!");
-
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 }
 
 //=================================
@@ -231,8 +233,9 @@ void free(void* virtual_address)
 		}
 		panic("INVALID ADDRESS");
 	}
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 	//Comment the following line
 
 	//panic("free() is not implemented yet...!!");
@@ -372,8 +375,9 @@ else {
 	}
 }
 return NULL;
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 
 //========================================
@@ -505,8 +509,9 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 		}
 	}
 	return NULL;
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 
 
@@ -601,8 +606,9 @@ void *realloc(void *virtual_address, uint32 new_size)
 	    free(virtual_address);
 
 	    return new_va;
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 
 
@@ -634,11 +640,13 @@ void sfree(void* virtual_address)
 uint32 myva=ROUNDDOWN((uint32)virtual_address,PAGE_SIZE);
 	uint32 index=(myva-munses)>>12;
 	int id=shared[index];
-	if (id==0) panic("NO shared");
+	if (id==0)
+		panic("NO shared");
 	shared[index]=0;
 	sys_delete_shared_object(id,(void*)myva);
+#else
+	panic("not handled when KERN HEAP is disabled");
 #endif
-
 }
 
 
