@@ -349,7 +349,7 @@ int delete_shared_object(int32 sharedObjectID, void *startVA)
 			release_kspinlock(&AllShares.shareslock);
 	if (found==-1||shared==NULL)
 	{
-		return E_NO_SHARE;
+		return E_SHARED_MEM_NOT_EXISTS;
 	}
 	else
 	{
