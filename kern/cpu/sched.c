@@ -226,6 +226,8 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 		//Your code is here
 		//Comment the following line
 		//panic("sched_init_PRIRR() is not implemented yet...!!");
+
+#if USE_KHEAP
 		num_of_ready_queues = numOfPriorities;
 
 		ProcessQueues.env_ready_queues = kmalloc(sizeof(struct Env_Queue) * num_of_ready_queues);
@@ -253,7 +255,7 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 		kclock_set_quantum(quantum);
 
 		starvation_threshold = starvThresh;
-
+#endif
 
 	}
 	//=========================================
@@ -340,7 +342,7 @@ struct Env* fos_scheduler_PRIRR()
 	//Your code is here
 	//Comment the following line
 	//panic("fos_scheduler_PRIRR() is not implemented yet...!!");
-
+#if USE_KHEAP
 	// 1) check current process on CPU
 	struct Env* curr_env = get_cpu_proc();
 	if(curr_env != NULL){
@@ -359,6 +361,7 @@ struct Env* fos_scheduler_PRIRR()
 	}
 
 	return next_env;
+#endif
 }
 
 //========================================
@@ -373,7 +376,7 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		//Your code is here
 		//Comment the following line
 		//panic("clock_interrupt_handler() is not implemented yet...!!");
-
+#if USE_KHEAP
 		acquire_kspinlock(&(ProcessQueues.qlock));
 
 		if(ticks > starvation_threshold)
@@ -406,6 +409,7 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		}
 
 		release_kspinlock(&(ProcessQueues.qlock));
+#endif
 	}
 
 	/********DON'T CHANGE THESE LINES***********/

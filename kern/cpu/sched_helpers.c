@@ -691,6 +691,7 @@ int get_load_average()
 /********* for Priority RR Scheduler *************/
 void env_set_priority(int envID, int priority)
 {
+#if USE_KHEAP
 	//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #1 env_set_priority
 	//Your code is here
 	//Comment the following line
@@ -759,6 +760,7 @@ void env_set_priority(int envID, int priority)
 	}
 
 	release_kspinlock(&(ProcessQueues.qlock));
+#endif
 
 }
 void sched_set_starv_thresh(uint32 starvThresh)
@@ -767,5 +769,7 @@ void sched_set_starv_thresh(uint32 starvThresh)
 	//Your code is here
 	//Comment the following line
 	//panic("sched_set_starv_thresh() is not implemented yet...!!");
+#if USE_KHEAP
 	starvation_threshold = starvThresh;
+#endif
 }
