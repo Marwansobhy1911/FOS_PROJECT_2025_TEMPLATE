@@ -7,7 +7,7 @@
 #include <inc/assert.h>
 #include <inc/elf.h>
 #include <inc/dynamic_allocator.h>
-
+#include <inc/queue.h>
 #include <kern/proc/user_environment.h>
 #include <kern/trap/trap.h>
 #include <kern/trap/fault_handler.h>
@@ -503,6 +503,23 @@ void env_free(struct Env *e)
 	// [3] free the PAGE working set itself from the main memory
 	// [4] free the USER HEAP block allocator [if exists]
 	// [5] Free Shared variables [if any]
+	  int counter = 0;
+	struct Share*s=NULL;
+	int countfree = PAGE_SIZE/ PAGE_SIZE;
+	if (!holding_kspinlock(&AllShares.shareslock))
+			acquire_kspinlock(&AllShares.shareslock);
+	LIST_FOREACH(s,&AllShares.shares_list)
+	{
+		if (s->ownerID==e->env_id)
+		{
+			LIST_REMOVE(&AllShares.shares_list,s);//1
+			  kfree(s->framesStorage);//1
+					    kfree(s);//1
+					   // free(s); //2
+		}
+	}
+	if (holding_kspinlock(&AllShares.shareslock))
+				release_kspinlock(&AllShares.shareslock);
 	// [6] Free Semaphores [if any]
 	// [7] Free all TABLES from the main memory
 	// [8] free the page DIRECTORY from the main memory
