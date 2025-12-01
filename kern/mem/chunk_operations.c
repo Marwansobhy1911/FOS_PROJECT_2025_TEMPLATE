@@ -155,24 +155,20 @@ void allocate_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
 
 	//TODO: [PROJECT'25.IM#2] USER HEAP - #2 allocate_user_mem
 	//Your code is here
-//#if USE_KEHEAP
+#if USE_KHEAP
 	uint32 va = ROUNDDOWN(virtual_address, PAGE_SIZE);
 	uint32 endVa = ROUNDUP(virtual_address+size, PAGE_SIZE);
-
 	for (; va < endVa; va+=PAGE_SIZE){
 		uint32 *pageTable = NULL;
-
 		int ret = get_page_table(e->env_page_directory, va, &pageTable);
-
 		if(ret == TABLE_NOT_EXIST){
 			create_page_table(e->env_page_directory, va);
 
 			get_page_table(e->env_page_directory, va, &pageTable);
 		}
-
 		pageTable[PTX(va)] |= PERM_UHPAGE;
 	}
-//#endif
+#endif
 	//Comment the following line
 //	panic("allocate_user_mem() is not implemented yet...!!");
 }
@@ -190,11 +186,10 @@ void free_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
 
 	//TODO: [PROJECT'25.IM#2] USER HEAP - #4 free_user_mem
 	//Your code is here
+#if USE_KHEAP
 	uint32 va = ROUNDDOWN(virtual_address, PAGE_SIZE);
 	uint32 endVa = ROUNDUP(virtual_address+size, PAGE_SIZE);
-
 	for (; va < endVa; va+=PAGE_SIZE){
-
         struct WorkingSetElement *temp;
         LIST_FOREACH_SAFE(temp, &(e->page_WS_list), WorkingSetElement){
             if(ROUNDDOWN(temp->virtual_address, PAGE_SIZE) == va){
@@ -202,31 +197,15 @@ void free_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
                 break;
             }
         }
-
-
         uint32 *pageTable = NULL;
-
         int ret = get_page_table(e->env_page_directory, va, &pageTable);
-
         if(ret == TABLE_NOT_EXIST){
             continue;
         }
-
-        // Unmap and free the physical frame
         unmap_frame(e->env_page_directory, va);
-
-        // Clear PERM_UHPAGE bit
         pageTable[PTX(va)] &= ~PERM_UHPAGE;
-
-
 	}
-
-
-
-
-
-
-
+#endif
 	//Comment the following line
 //	panic("free_user_mem() is not implemented yet...!!");
 }

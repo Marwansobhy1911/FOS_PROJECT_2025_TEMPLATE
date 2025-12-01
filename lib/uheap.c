@@ -63,6 +63,7 @@ void return_page(void* va)
 //=================================
 void* malloc(uint32 size)
 {
+#if USE_KHEAP
 	//==============================================================
 	//DON'T CHANGE THIS CODE========================================
 	uheap_init();
@@ -70,6 +71,7 @@ void* malloc(uint32 size)
 	//==============================================================
 	//TODO: [PROJECT'25.IM#2] USER HEAP - #1 malloc
 	//Your code is here
+
 	if(size > pageAllocatorSpaceSize){
 		return NULL;
 	}
@@ -146,9 +148,8 @@ void* malloc(uint32 size)
 	sys_allocate_user_mem(freeSpaceVa, sizeNeeded);
 
 	return (void*) freeSpaceVa;
+#endif
 	//Comment the following line
-
-
 	//panic("malloc() is not implemented yet...!!");
 
 }
@@ -160,6 +161,7 @@ void free(void* virtual_address)
 {
 //	//TODO: [PROJECT'25.IM#2] USER HEAP - #3 free
 //	//Your code is here
+#if USE_KHEAP
 
 	if(virtual_address == NULL){
 		return;
@@ -229,6 +231,7 @@ void free(void* virtual_address)
 		}
 		panic("INVALID ADDRESS");
 	}
+#endif
 
 	//Comment the following line
 
