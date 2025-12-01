@@ -88,8 +88,8 @@ __inline__ uint32 get_block_size(void *va)
 	//Your code is here
 	assert((uint32)va <= dynAllocEnd && (uint32) va >= dynAllocStart);
 
-	int pageNum = ((uint32)va - dynAllocStart) / PAGE_SIZE;
-	int blockSize = pageBlockInfoArr[pageNum].block_size;
+	uint32 pageNum = ((uint32)va - dynAllocStart) / PAGE_SIZE;
+	uint32 blockSize = pageBlockInfoArr[pageNum].block_size;
 
 	return blockSize;
 	//Comment the following line
@@ -232,6 +232,31 @@ void *realloc_block(void* va, uint32 new_size)
 {
 	//TODO: [PROJECT'25.BONUS#2] KERNEL REALLOC - realloc_block
 	//Your code is here
+	if(va == NULL){
+		return alloc_block(new_size);
+	}
+	if(new_size == 0){
+		free_block(va);
+		return NULL;
+	}
+	uint32 oldSize = get_block_size(va);
+	char *oldBlock = (char*) va;
+	char *newBlock = (char*) alloc_block(new_size);
+	if(newBlock == NULL){
+		return NULL;
+	}
+	uint32 copyData = 0;
+	if(new_size <= oldSize){
+		copyData = new_size;
+	}
+	else{
+		copyData = oldSize;
+	}
+	for(uint32 i = 0; i < copyData; i++){
+		newBlock[i] = oldBlock[i];
+	}
+	free_block(va);
+	return newBlock;
 	//Comment the following line
-	panic("realloc_block() Not implemented yet");
+//	panic("realloc_block() Not implemented yet");
 }
