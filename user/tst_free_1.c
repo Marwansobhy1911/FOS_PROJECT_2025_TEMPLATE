@@ -45,7 +45,6 @@ void _main(void)
 	cprintf_colored(TEXT_cyan,"%~\n2. Free some allocated spaces from PAGE ALLOCATOR [50%]\n");
 	{
 		//3 MB Hole
-//		cprintf("fuck");
 		correct = freeSpaceInPageAlloc(1, 1);
 		if (correct) eval += 10;
 		correct = 1;
