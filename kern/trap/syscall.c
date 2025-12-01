@@ -523,9 +523,14 @@ void sys_bypassPageFault(uint8 instrLength)
 	bypassInstrLength = instrLength;
 }
 
+/*************************************/
+/*CPU Scheduling SYSTEM CALL*/
+/*************************************/
 int sys_env_set_priority(int32 envID, int priority)
 {
+#if USE_KHEAP
     env_set_priority(envID, priority);
+#endif
     return 0;
 }
 
