@@ -519,6 +519,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 		struct WorkingSetElement *victimWSElement = NULL;
 		uint32 wsSize = LIST_SIZE(&(faulted_env->page_WS_list));
 		if (wsSize < (faulted_env->page_WS_max_size)) {
+
 			//TODO: [PROJECT'25.GM#3] FAULT HANDLER I - #3 placement
 			//Your code is here
 			uint32 new_fault_va = ROUNDDOWN(fault_va, PAGE_SIZE);
@@ -527,9 +528,9 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 			if (frame_alloc != 0) {
 				panic("failed to allocate frame");
 			}
-			map_frame(faulted_env->env_page_directory, new_frame_ptr,
-					new_fault_va,
-					PERM_PRESENT | PERM_USER | PERM_WRITEABLE|PERM_USED);//PERM_USED-> for clock algo
+			int myperm =PERM_PRESENT | PERM_USER;
+			myperm |=PERM_WRITEABLE;
+			map_frame(faulted_env->env_page_directory, new_frame_ptr,new_fault_va, myperm|PERM_USED);//PERM_USED-> for clock algo
 			int page_env = pf_read_env_page(faulted_env, (void*) new_fault_va);
 			if (page_env == E_PAGE_NOT_EXIST_IN_PF) {
 				// Check if it's stack or heap
@@ -538,19 +539,18 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 					env_exit();
 				}
 			}
-			struct WorkingSetElement *comming_element =
-					env_page_ws_list_create_element(faulted_env, new_fault_va);
-			if (faulted_env->page_last_WS_element == NULL) {
+			struct WorkingSetElement *comming_element =	env_page_ws_list_create_element(faulted_env, new_fault_va);
+			if (((uint32)(faulted_env->page_last_WS_element) & 0xFFFFFFFF) == 0) {
 				LIST_INSERT_TAIL(&(faulted_env->page_WS_list), comming_element);
-				if (LIST_SIZE(&(faulted_env->page_WS_list))
-						== faulted_env->page_WS_max_size) {
-					faulted_env->page_last_WS_element = LIST_FIRST(
-							&(faulted_env->page_WS_list));
+				uint32 size = LIST_SIZE(&(faulted_env->page_WS_list));
+				if (size == faulted_env->page_WS_max_size) {
+					faulted_env->page_last_WS_element = LIST_FIRST(&(faulted_env->page_WS_list));
 				}
 			} else {
 				LIST_INSERT_BEFORE(&(faulted_env->page_WS_list),
 						faulted_env->page_last_WS_element, comming_element);
 			}
+
 			//Comment the following line
 			//panic("page_fault_handler().PLACEMENT is not implemented yet...!!");
 		} else {
@@ -569,52 +569,49 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 						return;
 					}
 				}
-				victimWSElement = faulted_env->page_last_WS_element;
-				if (victimWSElement == NULL) {
-					victimWSElement = LIST_FIRST(&faulted_env->page_WS_list);
-				}
-
-				while(1){
-					uint32 vic_va714 =victimWSElement->virtual_address;
-					uint32 perm =pt_get_page_permissions(faulted_env->env_page_directory,vic_va714);
-					uint32 not_perm =~perm;
-					if(((~not_perm) & PERM_USED) == PERM_USED){ // second chance
-						pt_set_page_permissions(faulted_env->env_page_directory,vic_va714, 0,PERM_USED);
-						victimWSElement = LIST_NEXT(victimWSElement);
-						if(!victimWSElement) victimWSElement = LIST_FIRST(&faulted_env->page_WS_list);
-						continue;
+				victimWSElement = faulted_env->page_last_WS_element ?
+						faulted_env->page_last_WS_element: LIST_FIRST(&(faulted_env->page_WS_list));
+				while(14|7){
+					int chk_perm =pt_get_page_permissions(faulted_env->env_page_directory,victimWSElement->virtual_address);
+					int not__ppp=~chk_perm;
+					int found_victim=1;
+					if((~(not__ppp)&PERM_USED)==PERM_USED){
+						pt_set_page_permissions(faulted_env->env_page_directory,victimWSElement->virtual_address, 0, PERM_USED);
+						victimWSElement = LIST_NEXT(victimWSElement)?LIST_NEXT(victimWSElement):LIST_FIRST(&(faulted_env->page_WS_list));
+						found_victim =0;
 					}
-
-					uint32 *ptr=NULL;
-					struct FrameInfo * vFrame= get_frame_info(faulted_env->env_page_directory,vic_va714,&ptr);
-					uint32 not_not_perm = ~ not_perm;
-					if((not_not_perm & PERM_MODIFIED) ==PERM_MODIFIED){
-						pf_update_env_page(faulted_env,vic_va714,vFrame);
-					}
-					unmap_frame(faulted_env->env_page_directory,vic_va714);
-					if(allocate_frame(&vFrame)== E_NO_MEM)
-						panic("\nno frame allocated\n");
-					int ret =map_frame(faulted_env->env_page_directory,vFrame,fault_va,PERM_WRITEABLE|PERM_USED|PERM_USER|PERM_PRESENT);
-					if(ret!=0) {
-						free_frame(vFrame);
-						panic("\nno frame mapped\n");
-					}
-					int r = pf_read_env_page(faulted_env, (void*) fault_va);
-					if (r == E_PAGE_NOT_EXIST_IN_PF) {
-						if (!((fault_va >= USER_HEAP_START&& fault_va < USER_HEAP_MAX)
-								|| (fault_va >= USTACKBOTTOM&& fault_va < USTACKTOP))) {
-							unmap_frame(faulted_env->env_page_directory,fault_va);
-							env_exit();
+					if(found_victim){
+						uint32 victim_va714 =victimWSElement->virtual_address;
+						int edited =PERM_MODIFIED;
+						uint32 *ptr=NULL;
+						struct FrameInfo *global_frame =get_frame_info(faulted_env->env_page_directory,victim_va714,&ptr);
+						if(~(~(chk_perm&PERM_MODIFIED))==edited){
+							 pf_update_env_page(faulted_env,victim_va714,global_frame);
 						}
+						free_frame(global_frame);
+						unmap_frame(faulted_env->env_page_directory,victim_va714);
+						if(allocate_frame(&global_frame)!=0)
+							panic("\nno frame available\n");
+						ptr= NULL;
+						int permmm = PERM_PRESENT | PERM_USER;
+						permmm |=PERM_WRITEABLE|PERM_USED;
+						if(map_frame(faulted_env->env_page_directory,global_frame,fault_va,permmm)!=0)
+							panic("\nno frame mapped\n");
+						int ret = pf_read_env_page(faulted_env, (void*)fault_va);
+						if(ret ==E_PAGE_NOT_EXIST_IN_PF){
+							if(!(fault_va >= USTACKBOTTOM && fault_va < USTACKTOP)
+									&&!((fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX))){
+								unmap_frame(faulted_env->env_page_directory,fault_va);
+								env_exit();
+							}
+						}
+						victimWSElement->virtual_address =fault_va;
+						victimWSElement->sweeps_counter=0;
+						faulted_env->page_last_WS_element = LIST_NEXT(victimWSElement)?
+								LIST_NEXT(victimWSElement) : LIST_FIRST(&(faulted_env->page_WS_list));
+						break;
 					}
-					victimWSElement->virtual_address =fault_va;
-					victimWSElement->sweeps_counter=0;
-					faulted_env->page_last_WS_element =LIST_NEXT(victimWSElement);
-					if(!faulted_env->page_last_WS_element)
-						faulted_env->page_last_WS_element=LIST_FIRST(&faulted_env->page_WS_list);
-					break;
 				}
-
 
 				//Comment the following line
 				//panic("page_fault_handler().REPLACEMENT is not implemented yet...!!");
