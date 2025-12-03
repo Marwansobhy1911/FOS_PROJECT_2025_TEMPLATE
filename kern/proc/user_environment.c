@@ -538,10 +538,12 @@ void env_free(struct Env *e)
 
 	// [7] Free all TABLES from the main memory
 	for(int i = 0; i < PDX(USER_TOP); ++i){
+
 	    if(e->env_page_directory[i] & PERM_PRESENT){
 	        uint32 va = (i << 22);
 	        uint32* page_table = NULL;
-	        page_table = get_page_table(e->env_page_directory, va);
+	        int ret = get_page_table(e->env_page_directory, va, &page_table);
+
 	        if(page_table != NULL){
 	            for(int j = 0; j < 1024; ++j){
 	                if(page_table[j] & PERM_PRESENT){
