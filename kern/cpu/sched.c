@@ -390,9 +390,9 @@ void clock_interrupt_handler(struct Trapframe* tf)
 				while (env != NULL)
 				{
 					struct Env* next_env = LIST_NEXT(env);
-					uint32 waiting_time = ticks - env->start_time;
+					uint32 wait = ticks - env->start_time;
 
-					if (waiting_time >= starvation_threshold)
+					if (wait >= starvation_threshold)
 					{
 						sched_remove_ready(env);
 						if (env->priority > 0)

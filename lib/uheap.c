@@ -161,8 +161,8 @@ void* malloc(uint32 size)
 //=================================
 void free(void* virtual_address)
 {
-//	//TODO: [PROJECT'25.IM#2] USER HEAP - #3 free
-//	//Your code is here
+	//TODO: [PROJECT'25.IM#2] USER HEAP - #3 free
+	//Your code is here
 #if USE_KHEAP
 
 	if(virtual_address == NULL){

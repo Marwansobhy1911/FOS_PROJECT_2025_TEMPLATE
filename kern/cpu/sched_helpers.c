@@ -703,48 +703,50 @@ void env_set_priority(int envID, int priority)
 		return;
 	}
 
-	/*Check the process on CPU or in one of 3 queues(new, exit, ready)*/
 
-//	struct Env* new_env = NULL;
-//	//envid2env
-//
-//	// 1) check CPU process
-//	struct Env* curr = get_cpu_proc();
-//	if(curr && curr->env_id == envID){
-//		new_env = curr;
-//	}
-//
-//	// 2) check new queue
-//	if (new_env == NULL){
-//		new_env = find_env_in_queue(&(ProcessQueues.env_new_queue), envID);
-//	}
-//
-//	// 3) check exit queue
-//	if(new_env == NULL){
-//		new_env = find_env_in_queue(&(ProcessQueues.env_exit_queue), envID);
-//	}
-//
-//	// 4) check ready queue
-//	if(new_env == NULL){
-//		for(int i = 0; i < num_of_ready_queues; ++i){
-//			new_env = find_env_in_queue(&(ProcessQueues.env_ready_queues[i]), envID);
-//			if(new_env != NULL){
-//				break;
-//			}
-//		}
-//	}
-//
-//	// check if the process not found in any of the above
-//	if(new_env == NULL){
-//		release_kspinlock(&(ProcessQueues.qlock));
-//		cprintf("env_set_priority: Process with ID %d not found\n", envID);
-//		return;
-//	}
+	/*
+	//Check the process on CPU or in one of 3 new, exit, ready
+	struct Env* new_env = NULL;
+	//envid2env
+
+	// 1) check CPU process
+	struct Env* curr = get_cpu_proc();
+	if(curr && curr->env_id == envID){
+		new_env = curr;
+	}
+
+	// 2) check new queue
+	if (new_env == NULL){
+		new_env = find_env_in_queue(&(ProcessQueues.env_new_queue), envID);
+	}
+
+	// 3) check exit queue
+	if(new_env == NULL){
+		new_env = find_env_in_queue(&(ProcessQueues.env_exit_queue), envID);
+	}
+
+	// 4) check ready queue
+	if(new_env == NULL){
+		for(int i = 0; i < num_of_ready_queues; ++i){
+			new_env = find_env_in_queue(&(ProcessQueues.env_ready_queues[i]), envID);
+			if(new_env != NULL){
+				break;
+			}
+		}
+	}
+
+	// check if the process not found in any of the above
+	if(new_env == NULL){
+		release_kspinlock(&(ProcessQueues.qlock));
+		cprintf("env_set_priority: Process with ID %d not found\n", envID);
+		return;
+	}
+	*/
 
 	struct Env* new_env;
-	int r = envid2env(envID, &new_env, 0);
-	if(r < 0){
-		cprintf("The process with ID %d not fount...\n", envID);
+	int retIdPtr = envid2env(envID, &new_env, 0);
+	if(retIdPtr < 0){
+		cprintf("The process with ID %d not found...\n", envID);
 		return;
 	}
 
