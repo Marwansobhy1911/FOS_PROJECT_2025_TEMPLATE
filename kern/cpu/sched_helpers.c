@@ -745,6 +745,7 @@ void env_set_priority(int envID, int priority)
 
 	struct Env* new_env;
 	int retIdPtr = envid2env(envID, &new_env, 0);
+	int idPtr = retIdPtr;
 	if(retIdPtr < 0){
 		cprintf("The process with ID %d not found...\n", envID);
 		return;

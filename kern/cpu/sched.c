@@ -390,7 +390,8 @@ void clock_interrupt_handler(struct Trapframe* tf)
 				while (env != NULL)
 				{
 					struct Env* next_env = LIST_NEXT(env);
-					uint32 wait = ticks - env->start_time;
+					uint32 st = env->start_time;
+					uint32 wait = ticks - st;
 
 					if (wait >= starvation_threshold)
 					{

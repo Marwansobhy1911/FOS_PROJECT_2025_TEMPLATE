@@ -362,7 +362,7 @@ int delete_shared_object(int32 sharedObjectID, void *startVA)
 	uint32 va=ROUNDDOWN((uint32)startVA,PAGE_SIZE);
 	while(i<frames)
 		{
-get_page_table(myenv->env_page_directory,va,&ptr);
+		get_page_table(myenv->env_page_directory,va,&ptr);
 		unmap_frame(myenv->env_page_directory,va);
 		uint32* check=ptr;
 		uint32 stop=PAGE_SIZE/4;

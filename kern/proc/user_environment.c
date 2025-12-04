@@ -499,19 +499,35 @@ void env_free(struct Env *e)
 	//panic("env_free() is not implemented yet...!!");
 
 	// [1] [NOT REQUIRED] [If BUFFERING is Enabled] Un-buffer any BUFFERED page belong to this environment from the free/modified lists
-
+#if USE_KHEAP
 	// [2] Free the pages in the PAGE working set from the main memory
 	// [3] free the PAGE working set itself from the main memory
 	struct WorkingSetElement *ws;
-	while(LIST_SIZE(&(e->page_WS_list)) > 0) {
-		ws = LIST_FIRST(&(e->page_WS_list));
-		//unmap_frame(e->env_page_directory, (void*) ws);
+	while((ws = LIST_FIRST(&(e->page_WS_list))) != NULL) {
+		uint32 va = ws->virtual_address;
+		uint32 *ptr = NULL;
+		struct FrameInfo *frame = get_frame_info(e->env_page_directory, va, &ptr);
+		unmap_frame(e->env_page_directory, va);
+		if(frame != NULL){
+			free_frame(frame);
+		}
+		LIST_REMOVE(&(e->page_WS_list), ws);
 		kfree(ws);
 	}
 
-	LIST_INIT(&(e->page_WS_list));
-
 	// [4] free the USER HEAP block allocator [if exists]
+	uint32 uheap_st_va = USER_HEAP_START;
+	uint32 uheap_end_va = USER_HEAP_MAX;
+
+	for(uint32 i = uheap_st_va; i < uheap_end_va; i += PAGE_SIZE){
+		uint32 *Dptr = NULL;
+		struct FrameInfo *fr = get_frame_info(e->env_page_directory, i, &Dptr);
+		if(fr != NULL){
+			unmap_frame(e->env_page_directory, i);
+			free_frame(fr);
+			pf_remove_env_page(e, i);
+		}
+	}
 
 	// [5] Free Shared variables [if any]
 	int counter = 0;
@@ -537,29 +553,30 @@ void env_free(struct Env *e)
 	/*******************************/
 
 	// [7] Free all TABLES from the main memory
+	uint32 Mask = 0xFFFFF000;
 	for(int i = 0; i < PDX(USER_TOP); ++i){
 
 	    if(e->env_page_directory[i] & PERM_PRESENT){
 	        uint32 va = (i << 22);
-	        uint32* page_table = NULL;
-	        int ret = get_page_table(e->env_page_directory, va, &page_table);
-
-	        if(page_table != NULL){
-	            for(int j = 0; j < 1024; ++j){
-	                if(page_table[j] & PERM_PRESENT){
-	                    uint32 page_va = (i << 22) | (j << 12);
-	                    uint32* dummy_pt = NULL;
-	                    struct FrameInfo* page_frame = get_frame_info(e->env_page_directory, page_va, &dummy_pt);
+	        uint32* pt = NULL;
+	        int ret = get_page_table(e->env_page_directory, va, &pt);
+	        if(pt != NULL){
+	    		uint32 stop = PAGE_SIZE/4;
+	            for(int j = 0; j < stop; ++j){
+	                if(pt[j] & PERM_PRESENT){
+	                	uint32 Jj = j << 12;
+	                    uint32 page_va = va | Jj;
+	                    uint32* ptr = NULL;
+	                    struct FrameInfo* page_frame = get_frame_info(e->env_page_directory, page_va, &ptr);
 	                    if(page_frame != NULL){
 	                        unmap_frame(e->env_page_directory, page_va);
 	                        free_frame(page_frame);
 	                    }
 	                }
 	            }
-
-	            uint32 pt_paddr = e->env_page_directory[i] & 0xFFFFF000;
-	            struct FrameInfo *pt_frame = to_frame_info(pt_paddr);
-	            free_frame(pt_frame);
+	            uint32 pt_addr = e->env_page_directory[i] & Mask;
+	            struct FrameInfo *frame = to_frame_info(pt_addr);
+	            free_frame(frame);
 	            e->env_page_directory[i] = 0;
 	        }
 	    }
@@ -567,11 +584,11 @@ void env_free(struct Env *e)
 
 
 	// [8] free the page DIRECTORY from the main memory
-	struct FrameInfo *pageDir = to_frame_info(e->env_cr3);
-	free_frame(pageDir);
+	struct FrameInfo *page_dir = to_frame_info(e->env_cr3);
+	free_frame(page_dir);
 	e->env_page_directory = NULL;
 	e->env_cr3 = 0;
-
+#endif
 	// [9] remove this program from the page file
 	/*(ALREADY DONE for you)*/
 	pf_free_env(e); /*(ALREADY DONE for you)*/ // (removes all of the program pages from the page file)
