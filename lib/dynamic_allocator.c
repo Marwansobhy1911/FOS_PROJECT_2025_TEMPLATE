@@ -109,60 +109,63 @@ void *alloc_block(uint32 size)
 	//==================================================================================
 	//TODO: [PROJECT'25.GM#1] DYNAMIC ALLOCATOR - #3 alloc_block
 	//Your code is here
+	if (size == 0){
+		    return NULL;
+		}
+		uint32 sizePowOfTwo = 8;
+		uint32 index = 0;
+		if (size > 8) {
+		    uint32 p = 1;
+		    while (p < size){
+		        p <<= 1;
+		    }
+		    sizePowOfTwo = p;
+		    uint32 n = sizePowOfTwo;
+		    while (n > 8) {
+		        n >>= 1;
+		        index++;
+		    }
+		}
 	while(1){
-		if (size == 0){
-			    return NULL;
+		if(LIST_SIZE(&freeBlockLists[index]) > 0){
+			struct BlockElement *freeBlock = LIST_FIRST(&freeBlockLists[index]);
+			LIST_REMOVE(&freeBlockLists[index], freeBlock);
+			uint32 pageNum = ((uint32)freeBlock - dynAllocStart) / PAGE_SIZE;
+			pageBlockInfoArr[pageNum].num_of_free_blocks--;
+			return (void*) freeBlock;
+		}
+		else if(LIST_SIZE(&freePagesList) > 0){
+			struct PageInfoElement *freePage = LIST_FIRST(&freePagesList);
+			LIST_REMOVE(&freePagesList, freePage);
+			uint32 pageStartVa = to_page_va(freePage);
+			get_page((void*)pageStartVa);
+	for(uint32 offset = 0; offset < PAGE_SIZE; offset+=sizePowOfTwo){
+				uint32 blockAddress = pageStartVa + offset;
+				struct BlockElement *newBlock = (struct BlockElement*) blockAddress;
+				LIST_INSERT_TAIL(&freeBlockLists[index], newBlock);
 			}
-			uint32 sizePowOfTwo = 8;
-			uint32 index = 0;
-			if (size > 8) {
-			    uint32 p = 1;
-			    while (p < size){
-			        p <<= 1;
-			    }
-			    sizePowOfTwo = p;
-			    uint32 n = sizePowOfTwo;
-			    while (n > 8) {
-			        n >>= 1;
-			        index++;
-			    }
-			}
-				if(LIST_SIZE(&freeBlockLists[index]) > 0){
-					struct BlockElement *freeBlock = LIST_FIRST(&freeBlockLists[index]);
-					LIST_REMOVE(&freeBlockLists[index], freeBlock);
+			freePage->block_size = sizePowOfTwo;
+			struct BlockElement *block = LIST_FIRST(&freeBlockLists[index]);
+			LIST_REMOVE(&freeBlockLists[index], block);
+			freePage->num_of_free_blocks = (PAGE_SIZE / sizePowOfTwo) - 1;
+			return (void*)block;
+		}
+		else{
+			for(int i = index+1 ; i<LOG2_MAX_SIZE - LOG2_MIN_SIZE; i++){
+				if(LIST_SIZE(&freeBlockLists[i])>0){
+					struct BlockElement *freeBlock = LIST_FIRST(&freeBlockLists[i]);
+					LIST_REMOVE(&freeBlockLists[i], freeBlock);
 					uint32 pageNum = ((uint32)freeBlock - dynAllocStart) / PAGE_SIZE;
 					pageBlockInfoArr[pageNum].num_of_free_blocks--;
 					return (void*) freeBlock;
 				}
-				else if(LIST_SIZE(&freePagesList) > 0){
-					struct PageInfoElement *freePage = LIST_FIRST(&freePagesList);
-					LIST_REMOVE(&freePagesList, freePage);
-					uint32 pageStartVa = to_page_va(freePage);
-					get_page((void*)pageStartVa);
-			for(uint32 offset = 0; offset < PAGE_SIZE; offset+=sizePowOfTwo){
-						uint32 blockAddress = pageStartVa + offset;
-						struct BlockElement *newBlock = (struct BlockElement*) blockAddress;
-						LIST_INSERT_TAIL(&freeBlockLists[index], newBlock);
-					}
-					freePage->block_size = sizePowOfTwo;
-					struct BlockElement *block = LIST_FIRST(&freeBlockLists[index]);
-					LIST_REMOVE(&freeBlockLists[index], block);
-					freePage->num_of_free_blocks = (PAGE_SIZE / sizePowOfTwo) - 1;
-					return (void*)block;
-
-				}
-				else{
-					for(int i = index+1 ; i<LOG2_MAX_SIZE - LOG2_MIN_SIZE; i++){
-						if(LIST_SIZE(&freeBlockLists[i])>0){
-							struct BlockElement *freeBlock = LIST_FIRST(&freeBlockLists[i]);
-							LIST_REMOVE(&freeBlockLists[i], freeBlock);
-							uint32 pageNum = ((uint32)freeBlock - dynAllocStart) / PAGE_SIZE;
-							pageBlockInfoArr[pageNum].num_of_free_blocks--;
-							return (void*) freeBlock;
-						}
-					}
-				}
-				sys_block_process();
+			}
+		}
+		#ifdef FOS_KERNEL
+			block_process();
+		#else
+			sys_block_process();
+		#endif
 	}
 
 //		panic("No Free Blocks!");
@@ -218,12 +221,10 @@ void free_block(void *va)
 	else{
 		LIST_INSERT_TAIL(&freeBlockLists[index], (struct BlockElement*)va);
 	}
-#ifndef FOS_KERNEL
-	sys_unblock_process();
+#ifdef FOS_KERNEL
+	unblock_process();
 #else
-
-
-
+	sys_unblock_process();
 #endif
 	//Comment the following line
 	//panic("free_block() Not implemented yet");
