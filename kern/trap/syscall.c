@@ -551,11 +551,13 @@ void sys_block_process(){
 }
 
 void unblock_process(){
+	acquire_kspinlock(&ProcessQueues.qlock);
 	uint32 qSize = queue_size(&ProcessQueues.blockedProcDynQ);
 	while(qSize--){
 		struct Env *e = dequeue(&ProcessQueues.blockedProcDynQ);
 		sched_insert_ready(e);
 	}
+	release_kspinlock(&ProcessQueues.qlock);
 }
 
 void sys_unblock_process(){
