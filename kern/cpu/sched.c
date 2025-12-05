@@ -12,6 +12,8 @@
 #include <kern/cpu/picirq.h>
 
 
+
+
 uint32 isSchedMethodRR(){return (scheduler_method == SCH_RR);}
 uint32 isSchedMethodMLFQ(){return (scheduler_method == SCH_MLFQ); }
 uint32 isSchedMethodBSD(){return(scheduler_method == SCH_BSD); }
@@ -39,6 +41,8 @@ void sched_init()
 
 	init_queue(&ProcessQueues.env_new_queue);
 	init_queue(&ProcessQueues.env_exit_queue);
+
+	init_queue(&ProcessQueues.blockedProcDynQ);
 
 	mycpu()->scheduler_status = SCH_STOPPED;
 

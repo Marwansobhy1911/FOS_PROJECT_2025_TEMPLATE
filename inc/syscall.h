@@ -2,6 +2,8 @@
 #define FOS_INC_SYSCALL_H
 
 /* system call numbers */
+void sys_block_process(void);
+void sys_unblock_process(void);
 enum
 {
 	SYS_cputs = 0,
@@ -53,6 +55,8 @@ enum
 	//TODO: [PROJECT'25.IM#4] CPU SCHEDULING - #1 System Calls - Add suitable code here
 	//Your code is here
 	SYS_env_set_priority,
+	SYS_block_process,
+	SYS_unblock_process,
 
 	//=====================================================================
 	NSYSCALLS

@@ -91,6 +91,9 @@ void set_environment_entry_point(struct Env* e, uint8* ptr_program_start);
 // Insert in reverse order, so that the first call to allocate_environment()
 // returns envs[0].
 //
+
+
+
 void env_init(void)
 {
 	int iEnv = NENV-1;

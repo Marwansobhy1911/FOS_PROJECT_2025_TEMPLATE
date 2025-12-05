@@ -542,114 +542,47 @@ void *realloc(void *virtual_address, uint32 new_size)
 	//DON'T CHANGE THIS CODE========================================
 	uheap_init();
 	//==============================================================
-//	if(virtual_address == NULL){
-//		return malloc(new_size);
-//	}
-//
-//	if(new_size == 0){
-//		free(virtual_address);
-//		return NULL;
-//	}
-//
-//	uint32 va = ROUNDDOWN((uint32)virtual_address, PAGE_SIZE);
-//
-//	struct freeSpace *vaSpace;
-//
-//	LIST_FOREACH_SAFE(vaSpace, &takenSpaces, freeSpace){
-//		if(vaSpace->va == va){
-//			break;
-//		}
-//	}
-//
-//	if(vaSpace == NULL || vaSpace->va != va){
-//		return NULL;
-//	}
-//
-//	uint32 copyData = 0;
-//
-//	if(vaSpace->size <= new_size){
-//		copyData = vaSpace->size;
-//	}
-//	else{
-//		copyData = new_size;
-//	}
-//
-//	void *newSpace = malloc(new_size);
-//
-//	if(newSpace == NULL){
-//		return NULL;
-//	}
-//
-//
-//	sys_move_user_mem((uint32)va, (uint32)newSpace, copyData);
-//
-//	free((void*)va);
-//
-//	return (void*)newSpace;
-
-	 if (virtual_address == NULL)
-	        return malloc(new_size);
-
-	    if (new_size == 0) {
-	        free(virtual_address);
-	        return NULL;
-	    }
-
-	    uint32 needed = ROUNDUP(new_size, PAGE_SIZE);
-
-	    struct freeSpace *old = NULL;
-	    struct freeSpace *it;
-	    LIST_FOREACH(it, &takenSpaces) {
-	        if (it->va == (uint32)virtual_address) {
-	            old = it;
-	            break;
-	        }
-	    }
-
-	    if (old == NULL)
-	        return NULL;
-
-	    uint32 old_size = old->size;
-
-	    if (needed <= old_size)
-	        return virtual_address;
-
-	    uint32 after_va = old->va + old_size;
-	    struct freeSpace *free_after = NULL;
-
-	    LIST_FOREACH(it, &freeSpaces) {
-	        if (it->va == after_va) {
-	            free_after = it;
-	            break;
-	        }
-	    }
-
-	    if (free_after != NULL && free_after->size >= (needed - old_size)) {
-
-	        uint32 grow = needed - old_size;
-
-	        free_after->va += grow;
-	        free_after->size -= grow;
-
-	        old->size = needed;
-
-	        if (free_after->size == 0)
-	            LIST_REMOVE(&freeSpaces, free_after);
-
-	        return virtual_address;
-	    }
-
-	    void *new_va = malloc(needed);
-	    if (new_va == NULL)
-	        return NULL;
-
-	    sys_move_user_mem((uint32)virtual_address,
-	                      (uint32)new_va,
-	                      old_size);
-
-	    free(virtual_address);
-
-	    return new_va;
+	if(virtual_address == NULL){
+		return malloc(new_size);
+	}
+	if(new_size == 0){
+		free(virtual_address);
+		return NULL;
+	}
+	uint32 va = ROUNDDOWN((uint32)virtual_address, PAGE_SIZE);
+	struct freeSpace *vaSpace;
+	bool found = 0;
+	LIST_FOREACH_SAFE(vaSpace, &takenSpaces, freeSpace){
+		if(vaSpace->va == va){
+			found = 1;
+			break;
+		}
+	}
+	uint32 currSize = 0;
+	if(vaSpace == NULL && (uint32)virtual_address >= dynAllocStart && (uint32)virtual_address <= dynAllocEnd){
+		found = 1;
+		currSize = get_block_size(virtual_address);
+	}
+	if(found == 0){
+		return NULL;
+	}
+	if(vaSpace != NULL){
+		currSize = vaSpace->size;
+	}
+	uint32 copyData = 0;
+	if(currSize <= new_size){
+		copyData = currSize;
+	}
+	else{
+		copyData = new_size;
+	}
+	void *newSpace = malloc(new_size);
+	if(newSpace == NULL){
+		return NULL;
+	}
+	sys_move_user_mem((uint32)virtual_address, (uint32)newSpace, copyData);
+	free(virtual_address);
+	return (void*)newSpace;
 #else
 	panic("not handled when KERN HEAP is disabled");
 #endif

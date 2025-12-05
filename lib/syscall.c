@@ -294,5 +294,15 @@ void sys_env_set_priority(int32 envID, int priority)
 	syscall(SYS_env_set_priority, envID, priority, 0, 0, 0);
 	return;
 }
+
+void sys_block_process(){
+	syscall(SYS_block_process, 0, 0, 0, 0, 0);
+	return;
+}
+
+void sys_unblock_process(){
+	syscall(SYS_unblock_process, 0, 0, 0, 0, 0);
+	return;
+}
 //=============================================
 

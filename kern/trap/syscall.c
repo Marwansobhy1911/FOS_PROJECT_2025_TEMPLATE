@@ -534,6 +534,23 @@ int sys_env_set_priority(int32 envID, int priority)
     return 0;
 }
 
+void sys_block_process(){
+	struct Env *e = get_cpu_proc();
+	e->env_status = ENV_BLOCKED;
+	acquire_kspinlock(&(ProcessQueues.qlock));
+	enqueue(&ProcessQueues.blockedProcDynQ, e);
+	release_kspinlock(&(ProcessQueues.qlock));
+	sched();
+}
+
+void sys_unblock_process(){
+	uint32 qSize = queue_size(&ProcessQueues.blockedProcDynQ);
+	while(qSize--){
+		struct Env *e = dequeue(&ProcessQueues.blockedProcDynQ);
+		sched_insert_ready(e);
+	}
+}
+
 
 /**************************************************************************/
 /************************* SYSTEM CALLS HANDLER ***************************/
@@ -555,6 +572,14 @@ uint32 syscall(uint32 syscallno, uint32 a1, uint32 a2, uint32 a3, uint32 a4, uin
 	case SYS_env_set_priority:
 		sys_env_set_priority((int32)a1, (int) a2);
 		return 0;
+		break;
+
+	case SYS_block_process:
+		sys_block_process();
+		break;
+
+	case SYS_unblock_process:
+		sys_unblock_process();
 		break;
 
 	//=============================================
