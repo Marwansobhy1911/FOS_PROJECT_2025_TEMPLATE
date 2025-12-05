@@ -42,15 +42,15 @@ void kheap_init() {
 
 void _alloc_frame(void* va){
 	uint32 * ptr = NULL;
-	struct FrameInfo * ff = get_frame_info(ptr_page_directory,
-					ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
+	struct FrameInfo * ff = get_frame_info(ptr_page_directory,ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
+	ff->page_number = ROUNDDOWN((uint32 )va, PAGE_SIZE);
 	pa_to_va_map[to_physical_address(ff)>>12]=ROUNDDOWN((uint32 )va, PAGE_SIZE);
 }
 void _remove_frame(void* va){
 	uint32 * ptr = NULL;
-		struct FrameInfo * ff = get_frame_info(ptr_page_directory,
-				ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
-		pa_to_va_map[to_physical_address(ff)>>12]=-1;
+	struct FrameInfo* ff = get_frame_info(ptr_page_directory,ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
+	ff->page_number = 0;
+	pa_to_va_map[to_physical_address(ff) >> 12] = -1;
 }
 //==============================================
 // [2] GET A PAGE FROM THE KERNEL FOR DA:
@@ -58,9 +58,6 @@ void _remove_frame(void* va){
 int get_page(void* va) {
 	int ret = alloc_page(ptr_page_directory, ROUNDDOWN((uint32 )va, PAGE_SIZE),
 	PERM_WRITEABLE, 1);
-	uint32 * ptr = NULL;
-	struct FrameInfo* tst = get_frame_info(ptr_page_directory,ROUNDDOWN((uint32 )va,PAGE_SIZE), &ptr);
-	tst->page_number = ROUNDDOWN((uint32 )va,PAGE_SIZE);
 	_alloc_frame(va);
 	if (ret < 0)
 		panic("get_page() in kern: failed to allocate page from the kernel");
@@ -72,24 +69,12 @@ int get_page(void* va) {
 //==============================================
 void return_page(void* va) {
 	uint32 * ptr = NULL;
-	//cprintf("{4.1}");
 	struct FrameInfo * ff = get_frame_info(ptr_page_directory,ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
-	//cprintf("{4.2}");
-	_remove_frame(va);
-	//cprintf("{4.3}");
 	if(ff==NULL)
-		panic("kosom el pagenumber");
-	if(ff!=NULL)
-		ff->page_number = 0;
-	//int fff=ff->references;
-	//cprintf("{4.4}");
+		return;
+	_remove_frame(va);
+	ff->page_number = 0;
 	unmap_frame(ptr_page_directory, ROUNDDOWN((uint32 )va, PAGE_SIZE));
-	//cprintf("{4.5}");
-	/*if(ff->references==0)
-		free_frame(ff); at un-map frame (decrement reference)*/
-	//int fffff =ff->references;
-	//cprintf("%d---%d\n",fff,fffff);
-
 }
 
 
@@ -105,6 +90,7 @@ int myReserve714(const uint32 va, uint32 numPage) {
 
 
 	Virtual_Page_number[va >> 12] = numPage;
+	uint32 prev_page=0;
 	struct FrameInfo * prev=NULL;
 	for (int i = 0; i < numPage; i++) {
 		Virtual_Page_number[va >> 12] = numPage;
@@ -119,6 +105,7 @@ int myReserve714(const uint32 va, uint32 numPage) {
 			return -1;
 		}
 		pa_to_va_map[to_physical_address(cur)>>12]=addr;
+
 		addr += PAGE_SIZE;
 		if(prev!=NULL){
 			prev->prev_next_info.le_next = cur;
@@ -501,30 +488,14 @@ void *krealloc(void *virtual_address, uint32 new_size) {
 		return newVA;
 	}else{
 		uint32 dd  =old_va +newPages*PAGE_SIZE;
-		struct FrameInfo * del=get_frame_info(ptr_page_directory,dd,&pt);
-		cprintf("\nin\n\n");
-		while(del!=NULL){
-			//cprintf("{1}");
-			struct FrameInfo * nt = del->prev_next_info.le_next;
-			//cprintf("{2}");
-			//cprintf("{3}");
-			del->start_proc = 0;
-			//cprintf("{4}");
-		//	if(del==NULL)
-			//	panic("6666");
 
-		//	if(pa_to_va_map[to_physical_address(del)>>12]==0)
-		//		panic("tt");
-			return_page((void*) pa_to_va_map[to_physical_address(del)>>12]);
-//			return_page((void*)del->page_number);
-			pa_to_va_map[to_physical_address(del) >> 12] = -1;
-			//cprintf("{5}\n");
-			if(nt)
-				del = nt;
-			else
-				break;
+		for (uint32 i = 0; i < diffpage; i++) {
+		    struct FrameInfo *ff = get_frame_info(ptr_page_directory, dd, &pt);
+		    if (ff != NULL) {
+		       return_page((void *)dd);
+		    }
+		    dd += PAGE_SIZE;
 		}
-		cprintf("\nout\n\n");
 		uint32 vaaa = (uint32)virtual_address;
 		Virtual_Page_number[vaaa>>12]=newPages;
 		our_free_page_space +=diff;

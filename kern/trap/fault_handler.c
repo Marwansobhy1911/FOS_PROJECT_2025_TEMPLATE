@@ -317,21 +317,7 @@ void table_fault_handler(struct Env * curenv, uint32 fault_va) {
  *
  * 	IMPORTANT: This function SHOULD NOT change any of the given lists
  */
-void delete_WS_and_Ref(struct WS_List *tempWS, struct PageRef_List *tempRef)
-{
-	struct WorkingSetElement *del_ws;
-	while (!LIST_EMPTY(tempWS)) {
-		del_ws = LIST_FIRST(tempWS);
-		LIST_REMOVE(tempWS, del_ws);
-		kfree((void*) del_ws);
-	}
-	struct PageRefElement *del_ref;
-	while (!LIST_EMPTY(tempRef)) {
-		del_ref = LIST_FIRST(tempRef);
-		LIST_REMOVE(tempRef, del_ref);
-		kfree((void*) del_ref);
-	}
-}
+
 struct VictimData{
 	uint32 va;
 	int FAppearance;
@@ -342,49 +328,30 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	//TODO: [PROJECT'25.IM#1] FAULT HANDLER II - #2 get_optimal_num_faults
 	//Your code is here
 	//panic("get_optimal_num_faults() is not implemented yet...!!");
-	struct WS_List temp_WSS;
-	struct PageRef_List temp_ref;
-	LIST_INIT(&temp_WSS);
-	LIST_INIT(&temp_ref);
+	struct WS_List temp_WS;
+	LIST_INIT(&temp_WS);
 	struct PageRefElement *origRef;
 	LIST_FOREACH(origRef, pageReferences)
 	{
-		struct PageRefElement *shadowRef = (struct PageRefElement*) kmalloc(sizeof(struct PageRefElement));
-		shadowRef->virtual_address = origRef->virtual_address;
-		victim[shadowRef->virtual_address>>12]=-1;
-		LIST_INSERT_TAIL(&temp_ref, shadowRef);
+		victim[origRef->virtual_address>>12]=-1;
 	}
 	struct WorkingSetElement *origWS;
 	LIST_FOREACH(origWS, initWorkingSet)//
 	{
-
 		struct WorkingSetElement *shadow = (struct WorkingSetElement*) kmalloc(sizeof(struct WorkingSetElement));
 		shadow->virtual_address = origWS->virtual_address;
 		victim[shadow->virtual_address>>12]=0;
-		shadow->sweeps_counter = 0;
-		LIST_INSERT_TAIL(&temp_WSS, shadow);
+		LIST_INSERT_TAIL(&temp_WS, shadow);
 	}
 
 	int numOfFault=0;
-	int wwe = LIST_SIZE(initWorkingSet);
-
-	while(LIST_SIZE(&(temp_WSS))<maxWSSize){
-		struct PageRefElement * tracing_ref= LIST_FIRST(&(temp_ref));
-		if(!tracing_ref) break;
-		struct WorkingSetElement *new_adder =(struct WorkingSetElement*) kmalloc(sizeof(struct WorkingSetElement));
-		new_adder->virtual_address =tracing_ref->virtual_address;
-		LIST_REMOVE(&(temp_ref),tracing_ref);
-		LIST_INSERT_TAIL(&temp_WSS, new_adder);
-		kfree((void*)tracing_ref);
-		numOfFault++;
-	}
-	struct WorkingSetElement * First_Elem=LIST_FIRST(&temp_WSS);
+	struct WorkingSetElement * First_Elem=LIST_FIRST(&temp_WS);
 	struct PageRefElement * loop_ref;
 
-	LIST_FOREACH(loop_ref,&(temp_ref)){ // to trace all ref
-		struct WorkingSetElement * loop_WS;
+	LIST_FOREACH_SAFE(loop_ref,pageReferences,PageRefElement){ // to trace all ref
 		int inActiveWS=0;
-		LIST_FOREACH(loop_WS,&(temp_WSS)){ // to check if exist in ws
+		struct WorkingSetElement * loop_WS;
+		LIST_FOREACH_SAFE(loop_WS,&(temp_WS),WorkingSetElement){ // to check if exist in WS
 			if(loop_WS->virtual_address==loop_ref->virtual_address){
 				inActiveWS=1;
 				break;
@@ -392,6 +359,15 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 		}
 		if(inActiveWS==1)
 			continue;
+
+		if(LIST_SIZE(&(temp_WS))<maxWSSize){
+			struct WorkingSetElement *new_adder =(struct WorkingSetElement*) kmalloc(sizeof(struct WorkingSetElement));
+			new_adder->virtual_address = loop_ref->virtual_address;
+			LIST_INSERT_TAIL(&temp_WS, new_adder);
+			victim[loop_ref->virtual_address>>12]=0;
+			numOfFault++;
+			continue;
+		}
 
 		int indx=0;
 		struct PageRefElement *tracing=LIST_NEXT(loop_ref);
@@ -407,7 +383,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 
 		uint32 victim_va=0;
 		int max=-1;
-		LIST_FOREACH(loop_WS,&(temp_WSS)){
+		LIST_FOREACH(loop_WS,&(temp_WS)){
 			uint32 pag_num =loop_WS->virtual_address>>12;
 			if(victim[pag_num]==0){
 				victim_va=loop_WS->virtual_address;
@@ -419,7 +395,7 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 			}
 		}
 
-		LIST_FOREACH(loop_WS,&(temp_WSS)){
+		LIST_FOREACH(loop_WS,&(temp_WS)){
 			if(victim_va==loop_WS->virtual_address){
 				victim[victim_va>>12]=-1;
 				loop_WS->virtual_address =loop_ref->virtual_address;
@@ -428,10 +404,15 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 			victim[loop_WS->virtual_address>>12]=0;
 		}
 	}
-	delete_WS_and_Ref(&temp_WSS,&temp_ref);
+	struct WorkingSetElement *del_ws;
+	while (!LIST_EMPTY(&temp_WS)) {
+		del_ws = LIST_FIRST(&temp_WS);
+		LIST_REMOVE(&temp_WS, del_ws);
+		kfree((void*) del_ws);
+	}
 	return numOfFault;
 	//Comment the following line
-	panic("get_optimal_num_faults() is not implemented yet...!!");
+	//panic("get_optimal_num_faults() is not implemented yet...!!");
 }
 
 void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
@@ -571,6 +552,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 				}
 				victimWSElement = faulted_env->page_last_WS_element ?
 						faulted_env->page_last_WS_element: LIST_FIRST(&(faulted_env->page_WS_list));
+
 				while(14|7){
 					int chk_perm =pt_get_page_permissions(faulted_env->env_page_directory,victimWSElement->virtual_address);
 					int not__ppp=~chk_perm;
@@ -588,7 +570,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 						if(~(~(chk_perm&PERM_MODIFIED))==edited){
 							 pf_update_env_page(faulted_env,victim_va714,global_frame);
 						}
-						free_frame(global_frame);
+						//free_frame(global_frame);
 						unmap_frame(faulted_env->env_page_directory,victim_va714);
 						if(allocate_frame(&global_frame)!=0)
 							panic("\nno frame available\n");
@@ -612,7 +594,6 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
 						break;
 					}
 				}
-
 				//Comment the following line
 				//panic("page_fault_handler().REPLACEMENT is not implemented yet...!!");
 			}else if (isPageReplacmentAlgorithmLRU(PG_REP_LRU_TIME_APPROX))

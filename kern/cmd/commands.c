@@ -165,7 +165,7 @@ int hhh(int n, char** a){
 	/* TEST 1 */
 	cprintf("\n[TEST 1] kmalloc(16KB)\n");
 	char *p = kmalloc(4*P);
-	//char * pp =kmalloc(2*P);
+	char * pp =kmalloc(2*P);
 	int ok = (p != NULL);
 	if (!ok) goto fail_test;
 	for (int i = 0; i < 4*P; i++) p[i] = 0xAA;
