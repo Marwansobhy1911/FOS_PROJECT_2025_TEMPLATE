@@ -388,11 +388,12 @@ int delete_shared_object(int32 sharedObjectID, void *startVA)
 		if (!holding_kspinlock(&AllShares.shareslock))
 			acquire_kspinlock(&AllShares.shareslock);
 		shared->references=shared->references+neg;
-		if (shared->references==zero)
-			free_share(shared);
-		    tlbflush();
+		int comper=shared->references;
 		if (holding_kspinlock(&AllShares.shareslock))
 			release_kspinlock(&AllShares.shareslock);
+		if (comper==zero)
+			free_share(shared);
+		    tlbflush();
 		return 0;
 	}
 #else

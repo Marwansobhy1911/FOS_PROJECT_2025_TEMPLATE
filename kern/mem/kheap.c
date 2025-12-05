@@ -432,7 +432,11 @@ void *krealloc(void *virtual_address, uint32 new_size) {
 	uint32 old_va = (uint32) virtual_address;
 	uint32 oldPages = Virtual_Page_number[old_va >> 12];
 	if (oldPages == 0)
+	{
+		if (holding_kspinlock(&kernel_lock))
+					release_kspinlock(&kernel_lock);
 		return NULL;
+	}
 
 	uint32 oldSize = oldPages * PAGE_SIZE;
 	uint32 newPages = ROUNDUP(new_size, PAGE_SIZE) / PAGE_SIZE;
@@ -440,7 +444,11 @@ void *krealloc(void *virtual_address, uint32 new_size) {
 	int diffpage;
 	int bigger =0;
 	if (newPages == oldPages)
+	{
+		if (holding_kspinlock(&kernel_lock))
+					release_kspinlock(&kernel_lock);
 		return virtual_address;
+	}
 	if(oldSize>new_size){
 		diff =oldSize-new_size;
 		diffpage =oldPages-newPages;
