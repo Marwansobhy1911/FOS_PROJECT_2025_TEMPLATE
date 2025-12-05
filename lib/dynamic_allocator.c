@@ -162,7 +162,11 @@ void *alloc_block(uint32 size)
 						}
 					}
 				}
-				sys_block_process();
+				#ifdef FOS_KERNEL
+					block_process();
+				#else
+					sys_block_process();
+				#endif
 	}
 
 //		panic("No Free Blocks!");
@@ -218,12 +222,10 @@ void free_block(void *va)
 	else{
 		LIST_INSERT_TAIL(&freeBlockLists[index], (struct BlockElement*)va);
 	}
-#ifndef FOS_KERNEL
-	sys_unblock_process();
+#ifdef FOS_KERNEL
+	unblock_process();
 #else
-
-
-
+	sys_unblock_process();
 #endif
 	//Comment the following line
 	//panic("free_block() Not implemented yet");

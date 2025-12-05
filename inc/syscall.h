@@ -4,6 +4,11 @@
 /* system call numbers */
 void sys_block_process(void);
 void sys_unblock_process(void);
+
+void block_process();
+void unblock_process();
+
+
 enum
 {
 	SYS_cputs = 0,
