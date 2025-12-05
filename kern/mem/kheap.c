@@ -72,12 +72,23 @@ int get_page(void* va) {
 //==============================================
 void return_page(void* va) {
 	uint32 * ptr = NULL;
-	struct FrameInfo * ff = get_frame_info(ptr_page_directory,
-			ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
+	//cprintf("{4.1}");
+	struct FrameInfo * ff = get_frame_info(ptr_page_directory,ROUNDDOWN((uint32 )va, PAGE_SIZE), &ptr);
+	//cprintf("{4.2}");
 	_remove_frame(va);
-	ff->page_number = 0;
-	free_frame(ff);
+	//cprintf("{4.3}");
+	if(ff==NULL)
+		panic("kosom el pagenumber");
+	if(ff!=NULL)
+		ff->page_number = 0;
+	//int fff=ff->references;
+	//cprintf("{4.4}");
 	unmap_frame(ptr_page_directory, ROUNDDOWN((uint32 )va, PAGE_SIZE));
+	//cprintf("{4.5}");
+	/*if(ff->references==0)
+		free_frame(ff); at un-map frame (decrement reference)*/
+	//int fffff =ff->references;
+	//cprintf("%d---%d\n",fff,fffff);
 
 }
 
@@ -104,7 +115,7 @@ int myReserve714(const uint32 va, uint32 numPage) {
 		cur->start_proc =va;
 
 		if (map_frame(ptr_page_directory, cur, addr, perm) != 0) {
-			free_frame(cur);
+			//free_frame(cur);  handled at map_frame
 			return -1;
 		}
 		pa_to_va_map[to_physical_address(cur)>>12]=addr;
@@ -173,11 +184,11 @@ void* kmalloc(unsigned int size) {
 				numFreeFrame++;
 				if ((uint32) numFreeFrame > max_size) {
 					max_size = numFreeFrame;
-					// compute start of current free run:
 					maxStart = myVA - (numFreeFrame - 1) * PAGE_SIZE;
 				}
 			} else {
 				numFreeFrame = 0;
+				//skip process
 				uint32  tt =myFrame->start_proc;
 				myVA =tt+ (Virtual_Page_number[tt>>12]*PAGE_SIZE);
 				continue;
@@ -224,7 +235,7 @@ void* kmalloc(unsigned int size) {
 
 		}
 
-		// expand heap if possible
+		// expand heap
 		if (NumOFPAGE * PAGE_SIZE > KERNEL_HEAP_MAX - kheapPageAllocBreak)
 			return NULL;
 		//uint32 oldBreak = kheapPageAllocBreak;
@@ -235,9 +246,9 @@ void* kmalloc(unsigned int size) {
 					release_kspinlock(&kernel_lock);
 					return NULL;
 			}
-			if (holding_kspinlock(&kernel_lock))
-				release_kspinlock(&kernel_lock);
-			return (void*) start_proc;
+		if (holding_kspinlock(&kernel_lock))
+			release_kspinlock(&kernel_lock);
+		return (void*) start_proc;
 
 	}
 	return NULL;
@@ -415,65 +426,113 @@ extern __inline__ uint32 get_block_size(void *va);
 void *krealloc(void *virtual_address, uint32 new_size) {
 	//TODO: [PROJECT'25.BONUS#2] KERNEL REALLOC - krealloc
 	//Your code is here
+	//panic("");
 	uint32 va = (uint32)virtual_address;
 
-	    if (va >= KERNEL_HEAP_MAX) panic("out of kernel\n");
-	    if (get_kheap_strategy() != KHP_PLACE_CUSTOMFIT) return NULL;
-	    if (virtual_address == NULL) return kmalloc(new_size);
-	    if (new_size == 0) {
-	        kfree(virtual_address);
-	        return NULL;
-	    }
+	if (va >= KERNEL_HEAP_MAX)
+		panic("out of kernel\n");
+	if (get_kheap_strategy() != KHP_PLACE_CUSTOMFIT)
+		return NULL;
+	if (virtual_address == NULL)
+		return kmalloc(new_size);
+	if (new_size == 0) {
+		kfree(virtual_address);
+		return NULL;
+	}
 
-	    uint32 old_va = (uint32)virtual_address;
-	    uint32 oldPages = Virtual_Page_number[old_va >> 12];
-	    if (oldPages == 0)  return NULL;
+	if (!holding_kspinlock(&kernel_lock))
+		acquire_kspinlock(&kernel_lock);
+	uint32 old_va = (uint32) virtual_address;
+	uint32 oldPages = Virtual_Page_number[old_va >> 12];
+	if (oldPages == 0)
+		return NULL;
 
-	    uint32 oldSize = oldPages * PAGE_SIZE;
-	    uint32 newPages = ROUNDUP(new_size, PAGE_SIZE) / PAGE_SIZE;
+	uint32 oldSize = oldPages * PAGE_SIZE;
+	uint32 newPages = ROUNDUP(new_size, PAGE_SIZE) / PAGE_SIZE;
+	uint32 diff ;
+	int diffpage;
+	int bigger =0;
+	if (newPages == oldPages)
+		return virtual_address;
+	if(oldSize>new_size){
+		diff =oldSize-new_size;
+		diffpage =oldPages-newPages;
+	}else{
+		diff =new_size-oldSize;
+		diffpage =newPages-oldPages;
+		bigger=1;
+	}
+	uint32 first_after_old = old_va + oldPages * PAGE_SIZE;
+	uint32 *pt = NULL;
+	if(bigger){//==1
+		int isenough=1;
+		uint32 cc =first_after_old;
+		for(int i=0;i<diffpage;i++){
+			struct FrameInfo * ff =get_frame_info(ptr_page_directory,cc,&pt);
+			if(ff!=NULL){
+				isenough=0;
+				break;
+			}
+			cc+=PAGE_SIZE;
+		}
+		if(isenough){
+			if(myReserve714(first_after_old,diffpage)!=0){
+				if (holding_kspinlock(&kernel_lock))
+					release_kspinlock(&kernel_lock);
+				return NULL;
+			}
+			first_after_old-=PAGE_SIZE;
+			struct FrameInfo * after =get_frame_info(ptr_page_directory,first_after_old,&pt);
+			struct FrameInfo * before=get_frame_info(ptr_page_directory,first_after_old,&pt);
+			before->prev_next_info.le_next =after;
+			our_free_page_space -=diff;
+			Virtual_Page_number[va>>12]=newPages;
+			if (holding_kspinlock(&kernel_lock))
+				release_kspinlock(&kernel_lock);
+			return virtual_address;
+		}
+		void * newVA =kmalloc(new_size);
+		uint32 vaaa = (uint32)newVA;
+		memmove(newVA,virtual_address,oldSize);
+		Virtual_Page_number[vaaa>>12]=newPages;
+		kfree(virtual_address);
+		if (holding_kspinlock(&kernel_lock))
+			release_kspinlock(&kernel_lock);
+		return newVA;
+	}else{
+		uint32 dd  =old_va +newPages*PAGE_SIZE;
+		struct FrameInfo * del=get_frame_info(ptr_page_directory,dd,&pt);
+		cprintf("\nin\n\n");
+		while(del!=NULL){
+			//cprintf("{1}");
+			struct FrameInfo * nt = del->prev_next_info.le_next;
+			//cprintf("{2}");
+			//cprintf("{3}");
+			del->start_proc = 0;
+			//cprintf("{4}");
+		//	if(del==NULL)
+			//	panic("6666");
 
-	    if (newPages == oldPages) return virtual_address;
-
-	    uint32 first_after_old = old_va + oldPages * PAGE_SIZE;
-	    uint32 *pt = NULL;
-
-	    if (newPages > oldPages) {
-	        uint32 need = newPages - oldPages;
-	        uint32 check = first_after_old;
-	        int freeOK = 1;
-	        for (uint32 i = 0; i < need; i++) {
-	            if (get_frame_info(ptr_page_directory, check, &pt) != NULL) {
-	                freeOK = 0;
-	                break;
-	            }
-	            check += PAGE_SIZE;
-	        }
-	        if (freeOK) {
-	            if (myReserve714(first_after_old, need) != 0) return NULL;
-	            Virtual_Page_number[old_va >> 12] = newPages;
-	            return (void*)old_va;
-	        }
-	        void *newPtr = kmalloc(new_size);
-	        if (newPtr == NULL) return NULL;
-	        uint32 copyBytes = (oldSize < new_size) ? oldSize : new_size;
-	        memmove(newPtr, virtual_address, copyBytes);
-	        Virtual_Page_number[((uint32)newPtr) >> 12] = newPages;
-	        kfree(virtual_address);
-	        return newPtr;
-	    }
-
-	    uint32 diff = oldPages - newPages;
-	    uint32 rem = old_va + newPages * PAGE_SIZE;
-	    for (uint32 i = 0; i < diff; i++) {
-	        struct FrameInfo *ff = get_frame_info(ptr_page_directory, rem, &pt);
-	        if (ff != NULL) {
-	            unmap_frame(ptr_page_directory, rem);
-	            free_frame(ff);
-	        }
-	        rem += PAGE_SIZE;
-	    }
-	    Virtual_Page_number[old_va >> 12] = newPages;
-	    return virtual_address;
+		//	if(pa_to_va_map[to_physical_address(del)>>12]==0)
+		//		panic("tt");
+			return_page((void*) pa_to_va_map[to_physical_address(del)>>12]);
+//			return_page((void*)del->page_number);
+			pa_to_va_map[to_physical_address(del) >> 12] = -1;
+			//cprintf("{5}\n");
+			if(nt)
+				del = nt;
+			else
+				break;
+		}
+		cprintf("\nout\n\n");
+		uint32 vaaa = (uint32)virtual_address;
+		Virtual_Page_number[vaaa>>12]=newPages;
+		our_free_page_space +=diff;
+		if (holding_kspinlock(&kernel_lock))
+			release_kspinlock(&kernel_lock);
+		return virtual_address;
+	}
+//return NULL;
 	//Comment the following line
 	//panic("krealloc() is not implemented yet...!!");
 
