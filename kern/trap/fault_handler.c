@@ -328,6 +328,8 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 	//TODO: [PROJECT'25.IM#1] FAULT HANDLER II - #2 get_optimal_num_faults
 	//Your code is here
 	//panic("get_optimal_num_faults() is not implemented yet...!!");
+#if USE_KHEAP
+
 	struct WS_List temp_WS;
 	LIST_INIT(&temp_WS);
 	struct PageRefElement *origRef;
@@ -411,8 +413,10 @@ int get_optimal_num_faults(struct WS_List *initWorkingSet, int maxWSSize,
 		kfree((void*) del_ws);
 	}
 	return numOfFault;
+#endif
 	//Comment the following line
 	//panic("get_optimal_num_faults() is not implemented yet...!!");
+	panic("to test optimal set use kheap 1\n");
 }
 
 void page_fault_handler(struct Env * faulted_env, uint32 fault_va) {
