@@ -289,7 +289,7 @@ worst=i;
 	}
 if (excat!=NULL)
 {
-	if (excat->va < uheap_initial_start ||excat->va+ needed >USER_HEAP_MAX  )
+	if (excat->va < uheap_initial_start ||excat->va  >USER_HEAP_MAX -needed )
        return NULL;
 	else
 	{
