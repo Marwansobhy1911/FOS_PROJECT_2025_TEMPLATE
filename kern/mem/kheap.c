@@ -418,6 +418,7 @@ void *krealloc(void *virtual_address, uint32 new_size) {
 	//TODO: [PROJECT'25.BONUS#2] KERNEL REALLOC - krealloc
 	//Your code is here
 	//panic("");
+#if USE_KHEAP
 	uint32 va = (uint32)virtual_address;
 
 	if (va >= KERNEL_HEAP_MAX)
@@ -515,6 +516,9 @@ void *krealloc(void *virtual_address, uint32 new_size) {
 			release_kspinlock(&kernel_lock);
 		return virtual_address;
 	}
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 //return NULL;
 	//Comment the following line
 	//panic("krealloc() is not implemented yet...!!");
