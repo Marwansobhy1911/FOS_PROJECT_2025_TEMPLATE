@@ -85,6 +85,7 @@ void return_page(void* va) {
 // [1] ALLOCATE SPACE IN KERNEL HEAP:
 //===================================
 int myReserve714(const uint32 va, uint32 numPage) {
+#if USE_KHEAP
 	uint32 addr = va;
 	int perm = PERM_PRESENT | PERM_WRITEABLE;
 
@@ -115,11 +116,15 @@ int myReserve714(const uint32 va, uint32 numPage) {
 	prev->prev_next_info.le_next=NULL;
 	our_free_page_space-=  PAGE_SIZE *numPage;
 	return 0;
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 }
 
 void* kmalloc(unsigned int size) {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #1 kmalloc
 	//Your code is here
+#if USE_KHEAP
 	if (!holding_kspinlock(&kernel_lock))
 		acquire_kspinlock(&kernel_lock);
 
@@ -239,6 +244,9 @@ void* kmalloc(unsigned int size) {
 
 	}
 	return NULL;
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 	//Comment the following line
 	//kpanic_into_prompt("kmalloc() is not implemented yet...!!");
 	//TODO: [PROJECT'25.BONUS#3] FAST PAGE ALLOCATOR
@@ -251,7 +259,7 @@ void* kmalloc(unsigned int size) {
 void kfree(void* virtual_address) {
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #2 kfree
 	//Your code is here
-
+#if USE_KHEAP
 	if (get_kheap_strategy() != KHP_PLACE_CUSTOMFIT)
 		return;
 	if (virtual_address == NULL)
@@ -325,7 +333,9 @@ void kfree(void* virtual_address) {
 				release_kspinlock(&kernel_lock);
 		return;
 	}
-
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 	//Comment the following line
 	//panic("kfree() is not implemented yet...!!");
 }
@@ -334,6 +344,7 @@ void kfree(void* virtual_address) {
 // [3] FIND VA OF GIVEN PA:
 //=================================
 unsigned int kheap_virtual_address(unsigned int physical_address) {
+#if USE_KHEAP
 	char *zero="0";
 	int zeroz=strtol(zero,NULL,10);
 	struct FrameInfo * meshvirtualadd = to_frame_info(physical_address);
@@ -348,7 +359,9 @@ unsigned int kheap_virtual_address(unsigned int physical_address) {
 	return mmmmmmmmmmmm;
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #3 kheap_virtual_address
 	//Your code is here
-
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 	//Comment the following line
 //	panic("kheap_virtual_address() is not implemented yet...!!");
 
@@ -363,6 +376,7 @@ unsigned int kheap_physical_address(unsigned int virtual_address) {
 
 	//TODO: [PROJECT'25.GM#2] KERNEL HEAP - #4 kheap_physical_address
 	//Your code is here
+#if USE_KHEAP
 	char *zero1="0";
 	int zeroz2=strtol(zero1,NULL,10);
 	uint32* pageTable = NULL;
@@ -376,19 +390,9 @@ unsigned int kheap_physical_address(unsigned int virtual_address) {
 		return Marwanphy;
 	}
 	return zeroz2;
-	/*
-	 get_page_table(ptr_page_directory, virtual_address, &pageTable);
-
-	 if (pageTable != NULL) {
-	 uint32 offset = PGOFF(virtual_address);
-	 uint32 RamFrame = (pageTable[PTX(virtual_address)]);
-	 uint32 pa = (RamFrame & 0xFFFFF000) | offset;
-
-	 if (!(RamFrame & (~PERM_PRESENT)))
-	 return 0;
-	 return pa;
-	 }
-	 return 0;*/
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 	//Comment the following line
 	//panic("kheap_physical_address() is not implemented yet...!!");
 
@@ -414,6 +418,7 @@ void *krealloc(void *virtual_address, uint32 new_size) {
 	//TODO: [PROJECT'25.BONUS#2] KERNEL REALLOC - krealloc
 	//Your code is here
 	//panic("");
+#if USE_KHEAP
 	uint32 va = (uint32)virtual_address;
 
 	if (va >= KERNEL_HEAP_MAX)
@@ -511,6 +516,9 @@ void *krealloc(void *virtual_address, uint32 new_size) {
 			release_kspinlock(&kernel_lock);
 		return virtual_address;
 	}
+#else
+	panic("not handled when KERN HEAP is disabled");
+#endif
 //return NULL;
 	//Comment the following line
 	//panic("krealloc() is not implemented yet...!!");

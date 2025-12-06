@@ -215,6 +215,7 @@ void fault_handler(struct Trapframe *tf) {
 			//(e.g. pointing to unmarked user heap page, kernel or wrong access rights),
 			//your code is here
 			// Check kernel space
+#if USE_KHEAP
 			if (fault_va >= KERNEL_BASE) {
 				env_exit();
 			}
@@ -248,6 +249,10 @@ void fault_handler(struct Trapframe *tf) {
 			if (err && present_bit && !(write_bit)) {
 				env_exit();
 			}
+#else
+		     panic("This function doesn't work while KHEAP disabled...");
+
+#endif
 
 			/*============================================================================================*/
 		}

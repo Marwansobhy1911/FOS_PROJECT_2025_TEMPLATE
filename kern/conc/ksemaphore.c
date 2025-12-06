@@ -26,12 +26,18 @@ void wait_ksemaphore(struct ksemaphore *ksem)
 	//Your code is here
 	//Comment the following line
 	//panic("wait_ksemaphore() is not implemented yet...!!");
+#if USE_KHEAP
+
 	acquire_kspinlock(&(ksem->lk));
 	ksem->count--;
 	if (ksem->count < 0) {
 		sleep(&(ksem->chan), &(ksem->lk));
 	}
 	release_kspinlock(&(ksem->lk));
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
+#endif
 }
 
 void signal_ksemaphore(struct ksemaphore *ksem)
@@ -40,12 +46,18 @@ void signal_ksemaphore(struct ksemaphore *ksem)
 	//Your code is here
 	//Comment the following line
 	//panic("signal_ksemaphore() is not implemented yet...!!");
+#if USE_KHEAP
+
 	acquire_kspinlock(&(ksem->lk));
 	ksem->count++;
 	if (ksem->count <= 0) {
 		wakeup_one(&(ksem->chan));
 	}
 	release_kspinlock(&(ksem->lk));
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
+#endif
 }
 
 

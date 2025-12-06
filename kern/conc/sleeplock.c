@@ -30,6 +30,8 @@ void acquire_sleeplock(struct sleeplock *lk)
 	//Your code is here
 	//Comment the following line
 	//panic("acquire_sleeplock() is not implemented yet...!!");
+#if USE_KHEAP
+
 	acquire_kspinlock(&(lk->lk));
 	while (lk->locked) {
 		sleep(&(lk->chan), &(lk->lk));
@@ -37,6 +39,10 @@ void acquire_sleeplock(struct sleeplock *lk)
 	lk->locked = 1;
 	lk->pid = get_cpu_proc()->env_id;
 	release_kspinlock(&(lk->lk));
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
+#endif
 }
 
 void release_sleeplock(struct sleeplock *lk)
@@ -45,11 +51,17 @@ void release_sleeplock(struct sleeplock *lk)
 	//Your code is here
 	//Comment the following line
 	//panic("release_sleeplock() is not implemented yet...!!");
+#if USE_KHEAP
+
 	acquire_kspinlock(&(lk->lk));
 	lk->locked = 0;
 	lk->pid = 0;
 	wakeup_all(&(lk->chan));
 	release_kspinlock(&(lk->lk));
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
+#endif
 }
 
 int holding_sleeplock(struct sleeplock *lk)

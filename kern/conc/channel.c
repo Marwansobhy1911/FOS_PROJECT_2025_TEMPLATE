@@ -32,6 +32,7 @@ void sleep(struct Channel *chan, struct kspinlock* lk)
 	//Your code is here
 	//Comment the following line
 	//panic("sleep() is not implemented yet...!!");
+#if USE_KHEAP
 	struct Env* current_process = get_cpu_proc();
 	acquire_kspinlock(&ProcessQueues.qlock);
 	release_kspinlock(lk);
@@ -40,6 +41,10 @@ void sleep(struct Channel *chan, struct kspinlock* lk)
 	sched();
 	release_kspinlock(&ProcessQueues.qlock);
 	acquire_kspinlock(lk);
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
+#endif
 }
 
 //==================================================
@@ -55,6 +60,7 @@ void wakeup_one(struct Channel *chan)
 	//Your code is here
 	//Comment the following line
 	//panic("wakeup_one() is not implemented yet...!!");
+#if USE_KHEAP
 	acquire_kspinlock(&ProcessQueues.qlock);
 	if (queue_size(&(chan->queue)) > 0) {
 		struct Env* woken_process = dequeue(&(chan->queue));
@@ -62,6 +68,10 @@ void wakeup_one(struct Channel *chan)
 		sched_insert_ready(woken_process);
 	}
 	release_kspinlock(&ProcessQueues.qlock);
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
+#endif
 }
 
 //====================================================
@@ -78,6 +88,7 @@ void wakeup_all(struct Channel *chan)
 	//Your code is here
 	//Comment the following line
 	//panic("wakeup_all() is not implemented yet...!!");
+#if USE_KHEAP
 	acquire_kspinlock(&ProcessQueues.qlock);
 	while (queue_size(&(chan->queue)) > 0) {
 		struct Env* woken_process = dequeue(&(chan->queue));
@@ -85,5 +96,9 @@ void wakeup_all(struct Channel *chan)
 		sched_insert_ready(woken_process);
 	}
 	release_kspinlock(&ProcessQueues.qlock);
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
+#endif
 }
 
