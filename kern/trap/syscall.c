@@ -538,9 +538,13 @@ int sys_env_set_priority(int32 envID, int priority)
 void block_process(){
 	struct Env *e = get_cpu_proc();
 	e->env_status = ENV_BLOCKED;
-	acquire_kspinlock(&(ProcessQueues.qlock));
+	if(!holding_kspinlock(&ProcessQueues.qlock)){
+		acquire_kspinlock(&ProcessQueues.qlock);
+	}
 	enqueue(&ProcessQueues.blockedProcDynQ, e);
-	release_kspinlock(&(ProcessQueues.qlock));
+	if (holding_kspinlock(&ProcessQueues.qlock)){
+		release_kspinlock(&ProcessQueues.qlock);
+	}
 	sched();
 }
 
@@ -551,13 +555,17 @@ void sys_block_process(){
 }
 
 void unblock_process(){
-	acquire_kspinlock(&ProcessQueues.qlock);
+	if(!holding_kspinlock(&ProcessQueues.qlock)){
+		acquire_kspinlock(&ProcessQueues.qlock);
+	}
 	uint32 qSize = queue_size(&ProcessQueues.blockedProcDynQ);
 	while(qSize--){
 		struct Env *e = dequeue(&ProcessQueues.blockedProcDynQ);
 		sched_insert_ready(e);
 	}
-	release_kspinlock(&ProcessQueues.qlock);
+	if (holding_kspinlock(&ProcessQueues.qlock)){
+		release_kspinlock(&ProcessQueues.qlock);
+	}
 }
 
 void sys_unblock_process(){
