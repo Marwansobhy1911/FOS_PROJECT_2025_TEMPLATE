@@ -258,6 +258,9 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 		kclock_set_quantum(quantum);
 
 		starvation_threshold = starvThresh;
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
 #endif
 
 	}
@@ -415,6 +418,9 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		}
 
 		release_kspinlock(&(ProcessQueues.qlock));
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
 #endif
 	}
 

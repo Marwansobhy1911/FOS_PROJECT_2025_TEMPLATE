@@ -591,6 +591,9 @@ void env_free(struct Env *e)
 	free_frame(page_dir);
 	e->env_page_directory = NULL;
 	e->env_cr3 = 0;
+
+#else
+    panic("This function doesn't work while KHEAP disabled...");
 #endif
 	// [9] remove this program from the page file
 	/*(ALREADY DONE for you)*/
@@ -998,7 +1001,7 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 {
 	//TODO: [PROJECT'25.GM#3] FAULT HANDLER I - #1 create_user_kern_stack
 	//Your code is here
-
+#if USE_KHEAP
 	void* stack_block = kmalloc(KERNEL_STACK_SIZE);
 	if(stack_block == NULL){
 		panic("kmalloc failed to allocate space");
@@ -1023,7 +1026,9 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
       ptr_page_table[page_table_idx] &= ~PERM_PRESENT;*/
 
      return (void*) bottom_page_addr;
-
+#else
+     panic("This function doesn't work while KHEAP disabled...");
+#endif
 	//Comment the following line
 	//panic("create_user_kern_stack() is not implemented yet...!!");
 

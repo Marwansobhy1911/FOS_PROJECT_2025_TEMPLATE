@@ -763,6 +763,8 @@ void env_set_priority(int envID, int priority)
 	}
 
 	release_kspinlock(&(ProcessQueues.qlock));
+#else
+    panic("This function doesn't work while KHEAP disabled...");
 #endif
 
 }
@@ -774,5 +776,7 @@ void sched_set_starv_thresh(uint32 starvThresh)
 	//panic("sched_set_starv_thresh() is not implemented yet...!!");
 #if USE_KHEAP
 	starvation_threshold = starvThresh;
+#else
+    panic("This function doesn't work while KHEAP disabled...");
 #endif
 }
