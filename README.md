@@ -1,0 +1,251 @@
+# FOS - FCIS Operating System (2025 Edition)
+
+<div align="center">
+
+![FOS](https://img.shields.io/badge/FOS-Operating%20System-blue?style=for-the-badge)
+![Architecture](https://img.shields.io/badge/Architecture-x86%20(32--bit)-green?style=for-the-badge)
+
+**An Educational Operating System Kernel for Learning OS Concepts**
+
+</div>
+
+---
+
+## 📋 Table of Contents
+
+- [Overview](#-overview)
+- [Features](#-features)
+- [Project Structure](#-project-structure)
+- [Memory Layout](#-memory-layout)
+
+---
+
+## 🎯 Overview
+
+FOS (FCIS Operating System) is an educational operating system kernel designed for teaching operating system concepts at the Faculty of Computers and Information Science (FCIS) and provides hands-on experience with:
+
+- Memory management and virtual memory
+- Process management and scheduling
+- Interrupt handling and system calls
+- Concurrency and synchronization primitives
+- Page replacement algorithms
+
+The OS runs on the **i386 (x86 32-bit)** architecture and is designed to be run in the **Bochs emulator**.
+
+---
+
+## ✨ Features
+
+### Memory Management
+- **Boot Memory Manager**: Initial memory setup during kernel boot
+- **Virtual Memory**: Full paging support with page tables
+- **Kernel Heap (KHEAP)**: Dynamic memory allocation for kernel space
+- **User Heap**: Dynamic memory allocation for user programs (`malloc`/`free`)
+- **Shared Memory**: Inter-process memory sharing capabilities
+- **Working Set Manager**: Page working set management for processes
+
+### Page Replacement Algorithms
+- **FIFO** (First In First Out)
+- **Clock Algorithm**
+- **Modified Clock Algorithm**
+- **Optimal Algorithm** (with future reference tracking)
+
+### Process Management
+- **User Environments**: Process creation and management
+- **Priority Manager**: Process priority handling
+- **Context Switching**: Efficient process switching mechanism
+
+### CPU Scheduling
+- **Round Robin (RR)**: Basic time-sharing scheduler
+- **Priority Round Robin (PRIRR)**: Priority-based round robin with starvation prevention
+
+### Concurrency & Synchronization
+- **Semaphores**: Kernel-level semaphores (`ksemaphore`)
+- **Spin Locks**: Low-level synchronization primitives
+- **Sleep Locks**: Blocking locks for longer critical sections
+- **Channels**: Inter-process communication mechanism
+
+### Trap & Interrupt Handling
+- **Programmable Interrupt Controller (PIC)**: Hardware interrupt management
+- **Fault Handler**: Page fault and exception handling
+- **System Calls**: User-to-kernel interface
+- **Hardware Timer (Clock)**: Time-slicing for preemptive scheduling
+
+### I/O & Storage
+- **IDE Disk Driver**: Hard disk I/O operations
+- **Page File Manager**: Swap space management for virtual memory
+
+---
+
+## 📁 Project Structure
+
+```
+FOS_PROJECT_2025_TEMPLATE/
+├── boot/                   # Bootloader code
+│   ├── boot.S             # Assembly bootloader
+│   ├── main.c             # Boot main function
+│   └── Makefrag           # Makefile fragment
+├── inc/                    # Header files (shared between kernel and user)
+│   ├── memlayout.h        # Memory layout definitions
+│   ├── mmu.h              # Memory Management Unit definitions
+│   ├── types.h            # Type definitions
+│   ├── syscall.h          # System call definitions
+│   └── ...
+├── kern/                   # Kernel source code
+│   ├── cmd/               # Command prompt and commands
+│   ├── conc/              # Concurrency primitives
+│   │   ├── channel.c      # Channel IPC
+│   │   ├── ksemaphore.c   # Kernel semaphores
+│   │   ├── sleeplock.c    # Sleep locks
+│   │   └── kspinlock.c    # Spin locks
+│   ├── cons/              # Console driver
+│   ├── cpu/               # CPU and scheduling
+│   │   ├── sched.c        # Scheduler implementations
+│   │   ├── context_switch.S
+│   │   ├── kclock.c       # Kernel clock/timer
+│   │   └── picirq.c       # Interrupt controller
+│   ├── disk/              # Disk I/O
+│   ├── mem/               # Memory management
+│   │   ├── boot_memory_manager.c
+│   │   ├── memory_manager.c
+│   │   ├── kheap.c        # Kernel heap
+│   │   ├── shared_memory_manager.c
+│   │   └── working_set_manager.c
+│   ├── proc/              # Process management
+│   │   ├── user_environment.c
+│   │   └── priority_manager.c
+│   ├── trap/              # Trap and fault handling
+│   │   ├── trap.c
+│   │   ├── fault_handler.c
+│   │   └── syscall.c
+│   ├── tests/             # Kernel test code
+│   └── init.c             # Kernel initialization
+├── lib/                    # Library code (shared)
+├── user/                   # User programs and tests
+│   ├── tst_*.c            # Test programs
+│   ├── fos_*.c            # FOS sample programs
+│   └── user.ld            # User program linker script
+├── conf/                   # Configuration files
+├── GNUmakefile            # Main makefile
+├── .bochsrc               # Bochs configuration
+└── grade.sh               # Grading script
+```
+
+---
+
+
+## 🗺️ Memory Layout
+
+```
+Virtual Address Space (4 GB)
+┌─────────────────────────────────────┐ 0xFFFFFFFF
+│         Invalid Memory              │ PAGE_SIZE
+├─────────────────────────────────────┤ KERNEL_HEAP_MAX
+│                                     │
+│         Kernel Heap (KHEAP)         │ RW/--
+│                                     │
+├─────────────────────────────────────┤ 0xF6000000 (KERNEL_HEAP_START)
+│                                     │
+│     Remapped Physical Memory        │ RW/--
+│                                     │
+├─────────────────────────────────────┤ 0xF0000000 (KERNEL_BASE)
+│  Current Page Table (Kernel RW)     │ PTSIZE
+├─────────────────────────────────────┤ VPT / KERN_STACK_TOP
+│  Scheduler Kernel Stacks (per CPU)  │
+├─────────────────────────────────────┤ USER_LIMIT (0xEF800000)
+│  Current Page Table (User R-)       │
+├─────────────────────────────────────┤ UVPT (0xEF400000)
+│         Free Space                  │
+├─────────────────────────────────────┤ 0xEF000000
+│      Read-Only Environments         │
+├─────────────────────────────────────┤ USER_TOP/UENVS (0xEEC00000)
+│     User Exception Stack            │ PAGE_SIZE
+├─────────────────────────────────────┤ 0xEEBFF000
+│        Invalid Memory               │
+├─────────────────────────────────────┤ USTACKTOP (0xEEBFE000)
+│      Normal User Stack              │
+│              ...                    │
+├─────────────────────────────────────┤ USTACKBOTTOM
+│   User Pages Working Set (Read)     │
+├─────────────────────────────────────┤ USER_HEAP_MAX (0xA0000000)
+│                                     │
+│           User Heap                 │
+│                                     │
+├─────────────────────────────────────┤ USER_HEAP_START (0x80000000)
+│                                     │
+│      Program Code & Data            │
+│                                     │
+├─────────────────────────────────────┤ UTEXT (0x00800000)
+│         Empty Memory                │
+├─────────────────────────────────────┤ 0x00400000
+│     User STAB Data (optional)       │
+├─────────────────────────────────────┤ 0x00200000
+│         Empty Memory                │
+└─────────────────────────────────────┘ 0x00000000
+```
+
+---
+
+## 📝 Key Configuration
+
+### Kernel Heap
+- Start: `0xF6000000`
+- Max: `0xFFFFF000`
+
+### User Heap
+- Start: `0x80000000`
+- Max: `0xA0000000`
+
+### Kernel Stack Size
+- 8 pages per CPU
+
+### Page Size
+- 4 KB (4096 bytes)
+
+---
+
+## 📚 Learning Objectives
+
+This project is designed to teach:
+
+1. **Memory Virtualization**
+   - Page tables and address translation
+   - Demand paging and page faults
+   - Page replacement algorithms
+
+2. **Process Management**
+   - Process creation and termination
+   - Context switching mechanisms
+   - CPU scheduling algorithms
+
+3. **Concurrency**
+   - Synchronization primitives
+   - Race conditions and critical sections
+   - Deadlock prevention
+
+4. **System Programming**
+   - System call implementation
+   - Interrupt and exception handling
+   - Low-level hardware interaction
+
+---
+
+## 👥 Contributors
+
+| Name | Role |
+|------|------|
+| **Ahmed Hesham Ahmed** | Collaborator |
+| **Ahmed Hesham Mohamed** | Collaborator |
+| **Marwan Sobhy** | Collaborator |
+| **Youssef Al-Sayed** | Collaborator |
+| **Omar Ahmed** | Collaborator |
+
+---
+
+<div align="center">
+
+**FCIS says HELLO! 👋**
+
+*Happy Learning!*
+
+</div>
