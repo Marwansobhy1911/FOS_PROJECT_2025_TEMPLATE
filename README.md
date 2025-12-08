@@ -16,7 +16,10 @@
 - [Overview](#-overview)
 - [Features](#-features)
 - [Project Structure](#-project-structure)
-- [Memory Layout](#-memory-layout)
+- [Memory Layout](#️-memory-layout)
+- [Key Configuration](#-key-configuration)
+- [Learning Objectives](#-learning-objectives)
+- [Contributors](#-contributors)
 
 ---
 
@@ -133,7 +136,6 @@ FOS_PROJECT_2025_TEMPLATE/
 
 ---
 
-
 ## 🗺️ Memory Layout
 
 ```
@@ -232,13 +234,13 @@ This project is designed to teach:
 
 ## 👥 Contributors
 
-| Name | Role |
-|------|------|
-| [**Ahmed Hesham Ahmed**](https://github.com/AhmedHE50) | Collaborator |
-| [**Youssef El-Sayed**](https://github.com/YoussifS14) | Collaborator |
-| [**Ahmed Hesham Mohamed**](https://github.com/LowkeyAhmed) | Collaborator |
-| [**Marwan Sobhy**](https://github.com/Marwansobhy1911) | Collaborator |
-| [**Omar Ahmed**](https://github.com/OmarElnagmy-0) | Collaborator |
+| Name | Role | LinkedIn |
+|------|------|------|
+| [**Ahmed Hesham Ahmed**](https://github.com/AhmedHE50) | Collaborator | [LinkedIn](https://www.linkedin.com/in/ahmed-hesham-17a9a5317?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BkbOXWboWQgK03MWURUNMYA%3D%3D) |
+| [**Youssef El-Sayed**](https://github.com/YoussefS14) | Collaborator | [LinkedIn](https://www.linkedin.com/in/youssefelsayed14?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3B%2BR9csE8zSZWZURthB3gv7g%3D%3D) |
+| [**Ahmed Hesham Mohamed**](https://github.com/LowkeyAhmed) | Collaborator | [LinkedIn](https://www.linkedin.com/in/ahmed-hesham-964b782b3?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3B6%2Bo7%2BBDQRNGc2aMg5b%2Fqlw%3D%3D) |
+| [**Marwan Sobhy**](https://github.com/Marwansobhy1911) | Collaborator | [LinkedIn](https://www.linkedin.com/in/marwan-sobhy-502430371?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BSrU4y4vvRIiRiN7ddKcZog%3D%3D) |
+| [**Omar Ahmed**](https://github.com/OmarElnagmy-0) | Collaborator | [LinkedIn](https://www.linkedin.com/in/omarelnagmy?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BOrfFyt30Q36Zm8N8S0%2BHpQ%3D%3D) |
 
 ---
 
