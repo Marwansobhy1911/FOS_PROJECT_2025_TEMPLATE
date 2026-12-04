@@ -1,5 +1,19 @@
 # FOS - FCIS Operating System (2025 Edition)
 
+
+## My contributions
+
+I worked on heap memory management in this team operating systems project at Ain Shams University. The kernel heap serves allocations inside the OS, while the user heap supports programs running on it. These changes show where I worked on each side of that boundary.
+
+| Area | Change to inspect |
+| --- | --- |
+| Kernel heap | [My changes to the kernel heap implementation](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/db2cf45755a887606151e67f512a9d581db70f01) |
+| Shared memory | [Locking changes in the kernel heap and shared memory manager](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/8ded83de85510477d1d518189e50548189967641) |
+| User heap | [A small follow-up in the user-space heap library](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/29f28afa5b00245ffdb4b0bea32e212657137526) |
+
+[Team repository](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE) · [My commit history](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commits/master/?author=Marwansobhy1911)
+
+
 <div align="center">
 
 ![FOS](https://img.shields.io/badge/FOS-Operating%20System-blue?style=for-the-badge)
