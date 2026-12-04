@@ -1,6 +1,8 @@
 # FOS - FCIS Operating System (2025 Edition)
 
 
+This coursework fork contains a 32-bit x86 teaching kernel from a team project at Ain Shams University. To follow an allocation across the user/kernel boundary, start with the three changes below.
+
 ## My contributions
 
 I worked on heap memory management in this team operating systems project at Ain Shams University. The kernel heap serves allocations inside the OS, while the user heap supports programs running on it. These changes show where I worked on each side of that boundary.
@@ -75,6 +77,8 @@ The OS runs on the **i386 (x86 32-bit)** architecture and is designed to be run 
 ### CPU Scheduling
 - **Round Robin (RR)**: Basic time-sharing scheduler
 - **Priority Round Robin (PRIRR)**: Priority-based round robin with starvation prevention
+
+The [scheduler source](kern/cpu/sched.c) also contains MLFQ and BSD entry points. Their initialization and selection functions stop with an unimplemented marker.
 
 ### Concurrency & Synchronization
 - **Semaphores**: Kernel-level semaphores (`ksemaphore`)
