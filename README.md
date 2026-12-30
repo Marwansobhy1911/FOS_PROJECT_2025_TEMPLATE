@@ -1,59 +1,26 @@
-# FOS - FCIS Operating System (2025 Edition)
+# FOS | FCIS Operating System
 
-
-This coursework fork contains a 32-bit x86 teaching kernel from a team project at Ain Shams University. To follow an allocation across the user/kernel boundary, start with the three changes below.
+This fork documents my work on a 32-bit x86 teaching kernel written in C for the 2025 operating systems course at Ain Shams University. The project runs in the Bochs emulator.
 
 ## My contributions
 
-I worked on heap memory management in this team operating systems project at Ain Shams University. The kernel heap serves allocations inside the OS, while the user heap supports programs running on it. These changes show where I worked on each side of that boundary.
+I worked on allocation in the kernel heap, updated locking in the kernel heap and shared memory manager, and made a smaller change to the user heap library. Each row links the relevant source file to my change in the team repository.
 
 | Area | Change to inspect |
 | --- | --- |
-| Kernel heap | [My changes to the kernel heap implementation](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/db2cf45755a887606151e67f512a9d581db70f01) |
-| Shared memory | [Locking changes in the kernel heap and shared memory manager](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/8ded83de85510477d1d518189e50548189967641) |
-| User heap | [A small follow-up in the user-space heap library](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/29f28afa5b00245ffdb4b0bea32e212657137526) |
+| [Kernel heap](kern/mem/kheap.c) | [My changes to the kernel heap implementation](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/db2cf45755a887606151e67f512a9d581db70f01) |
+| [Shared memory](kern/mem/shared_memory_manager.c) | [Locking changes in the kernel heap and shared memory manager](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/8ded83de85510477d1d518189e50548189967641) |
+| [User heap](lib/uheap.c) | [A small follow-up in the user-space heap library](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commit/29f28afa5b00245ffdb4b0bea32e212657137526) |
 
 [Team repository](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE) · [My commit history](https://github.com/ahmed-hesham5/FOS_PROJECT_2025_TEMPLATE/commits/master/?author=Marwansobhy1911)
 
+## Explore the kernel
 
-<div align="center">
+[Features](#features) · [Project structure](#project-structure) · [Memory layout](#memory-layout) · [Configuration](#key-configuration) · [Learning objectives](#learning-objectives) · [Contributors](#contributors)
 
-![FOS](https://img.shields.io/badge/FOS-Operating%20System-blue?style=for-the-badge)
-![Architecture](https://img.shields.io/badge/Architecture-x86%20(32--bit)-green?style=for-the-badge)
+The sections below describe the team project as a whole. For the memory management work, compare how `malloc` handles user requests in [lib/uheap.c](lib/uheap.c) with how `kmalloc` allocates memory inside the kernel in [kern/mem/kheap.c](kern/mem/kheap.c).
 
-**An Educational Operating System Kernel for Learning OS Concepts**
-
-</div>
-
----
-
-## 📋 Table of Contents
-
-- [Overview](#-overview)
-- [Features](#-features)
-- [Project Structure](#-project-structure)
-- [Memory Layout](#️-memory-layout)
-- [Key Configuration](#-key-configuration)
-- [Learning Objectives](#-learning-objectives)
-- [Contributors](#-contributors)
-
----
-
-## 🎯 Overview
-
-FOS (FCIS Operating System) is an educational operating system kernel designed for teaching operating system concepts at the Faculty of Computers and Information Science (FCIS) and provides hands-on experience with:
-
-- Memory management and virtual memory
-- Process management and scheduling
-- Interrupt handling and system calls
-- Concurrency and synchronization primitives
-- Page replacement algorithms
-
-The OS runs on the **i386 (x86 32-bit)** architecture and is designed to be run in the **Bochs emulator**.
-
----
-
-## ✨ Features
+## Features
 
 ### Memory Management
 - **Boot Memory Manager**: Initial memory setup during kernel boot
@@ -98,7 +65,7 @@ The [scheduler source](kern/cpu/sched.c) also contains MLFQ and BSD entry points
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 FOS_PROJECT_2025_TEMPLATE/
@@ -154,7 +121,7 @@ FOS_PROJECT_2025_TEMPLATE/
 
 ---
 
-## 🗺️ Memory Layout
+## Memory Layout
 
 ```
 Virtual Address Space (4 GB)
@@ -206,7 +173,7 @@ Virtual Address Space (4 GB)
 
 ---
 
-## 📝 Key Configuration
+## Key Configuration
 
 ### Kernel Heap
 - Start: `0xF6000000`
@@ -224,7 +191,7 @@ Virtual Address Space (4 GB)
 
 ---
 
-## 📚 Learning Objectives
+## Learning Objectives
 
 This project is designed to teach:
 
@@ -250,22 +217,12 @@ This project is designed to teach:
 
 ---
 
-## 👥 Contributors
+## Contributors
 
 | Name | Role | LinkedIn |
 |------|------|------|
-| [**Ahmed Hesham Ahmed**](https://github.com/AhmedHE50) | Collaborator | [LinkedIn](https://www.linkedin.com/in/ahmed-hesham-17a9a5317?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BkbOXWboWQgK03MWURUNMYA%3D%3D) |
-| [**Youssef El-Sayed**](https://github.com/YoussefS14) | Collaborator | [LinkedIn](https://www.linkedin.com/in/youssefelsayed14?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3B%2BR9csE8zSZWZURthB3gv7g%3D%3D) |
-| [**Ahmed Hesham Mohamed**](https://github.com/LowkeyAhmed) | Collaborator | [LinkedIn](https://www.linkedin.com/in/ahmed-hesham-964b782b3?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3B6%2Bo7%2BBDQRNGc2aMg5b%2Fqlw%3D%3D) |
-| [**Marwan Sobhy**](https://github.com/Marwansobhy1911) | Collaborator | [LinkedIn](https://www.linkedin.com/in/marwan-sobhy-502430371?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BSrU4y4vvRIiRiN7ddKcZog%3D%3D) |
-| [**Omar Ahmed**](https://github.com/OmarElnagmy-0) | Collaborator | [LinkedIn](https://www.linkedin.com/in/omarelnagmy?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BOrfFyt30Q36Zm8N8S0%2BHpQ%3D%3D) |
-
----
-
-<div align="center">
-
-**FCIS says HELLO! 👋**
-
-*Happy Learning!*
-
-</div>
+| [**Ahmed Hesham Ahmed**](https://github.com/AhmedHE50) | Collaborator | [LinkedIn](https://www.linkedin.com/in/ahmed-hesham-17a9a5317) |
+| [**Youssef El-Sayed**](https://github.com/YoussefS14) | Collaborator | [LinkedIn](https://www.linkedin.com/in/youssefelsayed14) |
+| [**Ahmed Hesham Mohamed**](https://github.com/LowkeyAhmed) | Collaborator | [LinkedIn](https://www.linkedin.com/in/ahmed-hesham-964b782b3) |
+| [**Marwan Sobhy**](https://github.com/Marwansobhy1911) | Collaborator | [LinkedIn](https://www.linkedin.com/in/marwan-sobhy1911/) |
+| [**Omar Ahmed**](https://github.com/OmarElnagmy-0) | Collaborator | [LinkedIn](https://www.linkedin.com/in/omarelnagmy) |
